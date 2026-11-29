@@ -130,6 +130,17 @@ const ok = (c, m) => { if (c) { pass++; console.log('  O', m); } else { fail++; 
   ok(await as(PM, false, () => tryq(`select public.remove_member($1,$2)`, [P, OUT])) === null, 'PM은 멤버를 내보낸다');
   ok(await as(PM, false, () => tryq(`select public.remove_member($1,$2)`, [P, PM])) !== null, '마지막 PM은 나갈 수 없다');
 
+  console.log('프로젝트 삭제');
+  const P2id = (await as(PM, false, () => q(`select public.create_project('지울 프로젝트','김피엠',null,null)->>'project_id' id`))).rows[0].id;
+  await as(PM, false, () => q(`insert into docs (id, project_id, collection, owner, data) values ('del1',$1,'tasks',$2,'{"할 일":"지워질 일"}')`, [P2id, PM]));
+  ok(await as(EDIT, true, () => tryq(`select public.delete_project($1,'지울 프로젝트')`, [P2id])) !== null, '멤버가 아니거나 팀원이면 삭제하지 못한다');
+  ok(await as(PM, false, () => tryq(`select public.delete_project($1,'지울 프로젝')`, [P2id])) !== null, '이름이 다르면 삭제하지 않는다');
+  await as(PM, false, () => tryq(`delete from projects where id=$1`, [P2id]));
+  ok((await q(`select count(*)::int n from projects where id=$1`, [P2id])).rows[0].n === 1, '함수를 거치지 않고 직접 지울 수는 없다');
+  ok(await as(PM, false, () => tryq(`select public.delete_project($1,' 지울 프로젝트 ')`, [P2id])) === null, 'PM이 이름을 맞게 넣으면 삭제된다');
+  ok((await q(`select (select count(*) from projects where id=$1)+(select count(*) from members where project_id=$1)+(select count(*) from docs where project_id=$1)+(select count(*) from project_codes where project_id=$1) n`, [P2id])).rows[0].n == 0, '팀원·코드·기록이 함께 지워진다');
+  ok((await q(`select count(*)::int n from docs where project_id=$1`, [P])).rows[0].n > 0, '다른 프로젝트 기록은 그대로');
+
   console.log(`\n${pass}개 통과, ${fail}개 실패`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

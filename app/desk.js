@@ -2214,6 +2214,9 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.5.0", title: "프로젝트 삭제", items: [
+      ["프로젝트 삭제 (PM)", "설정 → 프로젝트 끝내기·삭제 → 삭제. 먼저 작업 과정을 zip으로 저장할지 묻고, 프로젝트 이름을 똑같이 넣어야 지워집니다. 기록·드라이브 파일·팀원이 서버에서 모두 지워지고 되돌릴 수 없습니다.", () => go("settings")],
+      ["끝내기와 삭제의 차이", "끝내기는 목록에서만 빼고 기록을 남겨 다시 열 수 있습니다. 삭제는 서버에서 완전히 지웁니다.", null]] },
     { v: "0.4.0", title: "프로젝트 끝내기", items: [
       ["프로젝트 끝내기 (PM)", "설정 → 프로젝트 끝내기. 누르면 작업 과정을 저장할지 묻고, 할 일·미팅·메시지·주간 업데이트·양식·드라이브 파일을 압축 파일(zip) 하나로 이 기기에 저장합니다.", () => go("settings")],
       ["끝낸 프로젝트 다시 열기", "끝내도 서버 기록은 지워지지 않습니다. 설정의 '끝낸 프로젝트'에서 다시 열거나 작업 과정을 다시 저장할 수 있습니다.", null]] },
@@ -2480,74 +2483,111 @@
     return [pageHead("설정", "화면 모드, 키 컬러, 알림은 이 기기에만 저장됩니다."), link, updates, looks, alerts, profile, projects, finishBox, mobile, agentBox, account];
   }
 
-  // ---------- 프로젝트 끝내기 (PM) : 작업 과정을 zip으로 저장하고 끝낸다 ----------
+  // ---------- 프로젝트 끝내기·삭제 (PM) : 작업 과정을 zip으로 저장한 뒤 끝내거나 지운다 ----------
   function finishSettings() {
     const mineAsPM = (p) => APP.members.some((m) => m.project_id === p.id && m.user_id === APP.uid && m.is_pm);
     const active = APP.projects.filter(mineAsPM);
     const ended = (APP.archived || []).filter(mineAsPM);
     if (!active.length && !ended.length) return null;
-    const F = S.fin || (S.fin = {});
-    const say = (t) => { F.text = t; const el = $("fintext"); if (el) el.textContent = t; };
-    const reset = () => { S.fin = {}; render(); };
-    const done = (msg, path) => { S.fin = { doneMsg: msg, path }; render(); };
+    if (!S.fin) S.fin = {};
+    const F = () => S.fin;
+    const say = (t) => { F().text = t; const el = $("fintext"); if (el) el.textContent = t; };
+    const start = (p, mode) => { S.fin = { pid: p.id, name: p.name, mode, step: "ask", endedOpen: F().endedOpen }; render(); };
+    const reset = () => { S.fin = { endedOpen: F().endedOpen }; render(); };
+    const done = (msg, path) => { S.fin = { doneMsg: msg, path, endedOpen: F().endedOpen }; render(); };
+    const fail = (e) => { Object.assign(F(), { busy: false, err: errText(e) }); render(); };
     async function save(pid) {
-      F.busy = true; F.err = ""; say("작업 과정을 모으는 중"); render();
+      Object.assign(F(), { busy: true, err: "" }); say("작업 과정을 모으는 중"); render();
       try {
         const z = await APP.exportProject(pid, say);
         say("저장할 곳을 고르는 중");
         const r = await APP.saveLocal(z.blob, z.fileName);
-        F.busy = false;
-        if (r.canceled) { F.step = "ask"; F.err = "저장을 취소했습니다. 다시 고르세요."; render(); return null; }
-        F.missed = z.missed;
+        F().busy = false;
+        if (r.canceled) { Object.assign(F(), { step: "ask", err: "저장을 취소했습니다. 다시 고르세요." }); render(); return null; }
+        F().saved = r.path || (r.web ? "web" : "");
         return r;
-      } catch (e) { F.busy = false; F.err = errText(e); render(); return null; }
+      } catch (e) { fail(e); return null; }
     }
-    async function finish(pid, path) {
-      F.busy = true; say("프로젝트를 끝내는 중"); render();
+    async function finish(pid) {
+      const path = F().saved && F().saved !== "web" ? F().saved : "";
+      F().busy = true; say("프로젝트를 끝내는 중"); render();
       try {
         const left = await APP.finishProject(pid);
         if (!left) { location.reload(); return; }
-        done(`'${APP.projectName(pid) || F.name}' 프로젝트를 끝냈습니다.${path ? " 작업 과정은 저장한 곳에 있습니다." : ""}`, path);
-      } catch (e) { F.busy = false; F.err = errText(e); render(); }
+        done(`'${F().name}' 프로젝트를 끝냈습니다.${F().saved ? " 작업 과정은 저장한 곳에 있습니다." : ""}`, path);
+      } catch (e) { fail(e); }
     }
-    const rowFor = (p) => {
-      const open = F.pid === p.id;
-      const head = h("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) auto" },
-        h("div", {}, h("div", { class: "t", text: p.name }), h("div", { class: "m", text: p.deadline ? `마감 ${p.deadline}` : "진행 중" })),
-        open ? h("span") : h("button", { class: "btn small danger", type: "button", disabled: !!F.busy, text: "프로젝트 끝내기", onclick: () => { S.fin = { pid: p.id, name: p.name, step: "ask" }; render(); } }));
-      if (!open) return head;
-      let body;
-      if (F.busy) body = h("div", { class: "notice" }, h("div", { id: "fintext", text: F.text || "잠시만요" }), h("div", { class: "msg", style: "color:var(--muted)", text: "드라이브 파일이 많으면 조금 걸립니다. 창을 닫지 마세요." }));
-      else if (F.step === "web") body = h("div", { class: "notice" },
-        h("strong", { text: "내려받기를 시작했습니다." }),
-        h("p", { text: "아이폰·아이패드는 '파일' 앱의 다운로드 폴더에 저장됩니다. 저장된 것을 확인했으면 끝내기를 누르세요." }),
-        h("div", { class: "actions", style: "margin-top:8px" },
-          h("button", { class: "btn small danger", type: "button", text: "프로젝트 끝내기", onclick: () => finish(p.id) }),
-          h("button", { class: "btn small", type: "button", text: "다시 저장", onclick: async () => { const r = await save(p.id); if (r) { F.step = "web"; render(); } } }),
-          h("button", { class: "btn small", type: "button", text: "취소", onclick: reset })));
-      else body = h("div", { class: "notice" },
-        h("strong", { text: "작업 과정을 저장하시겠습니까?" }),
-        h("p", { text: "할 일, 목표, 미팅, 메시지, 주간 업데이트, 양식, 드라이브 파일을 압축 파일(zip) 하나로 이 기기에 저장합니다. 끝낸 뒤에도 서버의 기록은 지워지지 않고, 아래 '끝낸 프로젝트'에서 다시 열 수 있습니다." }),
-        h("p", { class: "msg", style: "color:var(--muted)", text: "끝내면 팀원 화면에서 이 프로젝트가 빠지고, 입장 코드로 더 들어올 수 없습니다." }),
-        F.err ? h("div", { class: "msg err", role: "status", text: F.err }) : null,
-        h("div", { class: "actions", style: "margin-top:8px" },
-          h("button", { class: "btn small primary", type: "button", "data-autofocus": "", text: "저장하고 끝내기", onclick: async () => { const r = await save(p.id); if (!r) return; if (r.web) { F.step = "web"; render(); return; } await finish(p.id, r.path); } }),
-          h("button", { class: "btn small danger", type: "button", text: "저장하지 않고 끝내기", onclick: () => finish(p.id) }),
-          h("button", { class: "btn small", type: "button", text: "취소", onclick: reset })));
-      return h("div", {}, head, body);
+    async function remove(pid, typed) {
+      const path = F().saved && F().saved !== "web" ? F().saved : "";
+      F().busy = true; say("삭제하는 중"); render();
+      try {
+        const left = await APP.deleteProject(pid, typed, say);
+        if (!left) { location.reload(); return; }
+        done(`'${F().name}' 프로젝트를 삭제했습니다.${F().saved ? " 작업 과정은 저장한 곳에 있습니다." : ""}`, path);
+      } catch (e) { fail(e); }
+    }
+    // 저장 단계가 끝난 뒤 다음 단계로: 끝내기는 바로 끝내고, 삭제는 이름 확인으로 간다
+    const afterSave = async (p, r) => {
+      if (!r) return;
+      if (F().mode === "del") { F().step = "confirm"; render(); return; }
+      if (r.web) { F().step = "web"; render(); return; }
+      await finish(p.id);
     };
-    return h("section", { class: "box" }, h("h2", {}, "프로젝트 끝내기", h("span", { class: "pill", text: "PM" })),
-      h("p", { class: "sub", text: "프로젝트가 끝나면 끝내기를 누르세요. 그동안의 작업 과정을 압축 파일로 저장할 수 있습니다." }),
-      F.doneMsg ? h("div", { class: "msg ok", role: "status" }, F.doneMsg, F.path && APP.showSaved ? h("button", { class: "btn small", type: "button", style: "margin-left:8px", text: "저장한 곳 열기", onclick: () => APP.showSaved(F.path) }) : null) : null,
-      F.busy && !active.some((p) => p.id === F.pid) ? h("div", { class: "notice" }, h("div", { id: "fintext", text: F.text || "잠시만요" })) : null,
-      F.err && !active.some((p) => p.id === F.pid) ? h("div", { class: "msg err", role: "status", text: F.err }) : null,
-      active.length ? h("div", { class: "rows" }, active.map(rowFor)) : null,
-      ended.length ? h("details", { open: !!F.endedOpen, ontoggle: (e) => { F.endedOpen = e.target.open; } }, h("summary", { text: `끝낸 프로젝트 ${ended.length}개` }),
-        h("div", { class: "rows" }, ended.map((p) => h("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) auto auto" },
-          h("div", {}, h("div", { class: "t", text: p.name }), h("div", { class: "m", text: "끝남 · 기록은 서버에 남아 있습니다" })),
-          h("button", { class: "btn small", type: "button", disabled: !!F.busy, text: "작업 과정 저장", onclick: async () => { S.fin = { pid: p.id, name: p.name, endedOpen: true }; const r = await save(p.id); if (r) done(r.web ? "내려받기를 시작했습니다." : "작업 과정을 저장했습니다.", r.path); } }),
-          h("button", { class: "btn small", type: "button", disabled: !!F.busy, text: "다시 열기", onclick: () => act("fin", () => APP.reopenProject(p.id), `'${p.name}'을 다시 열었습니다.`) })))),
-        flashEl("fin")) : null);
+    const btn = (cls, text, onclick, extra) => h("button", Object.assign({ class: "btn small " + cls, type: "button", text, onclick }, extra || {}));
+    const panel = (p) => {
+      const f = F(), del = f.mode === "del";
+      if (f.busy) return h("div", { class: "notice" }, h("div", { id: "fintext", text: f.text || "잠시만요" }), h("div", { class: "msg", style: "color:var(--muted)", text: "드라이브 파일이 많으면 조금 걸립니다. 창을 닫지 마세요." }));
+      const err = f.err ? h("div", { class: "msg err", role: "status", text: f.err }) : null;
+      if (f.step === "web") return h("div", { class: "notice" },
+        h("strong", { text: "내려받기를 시작했습니다." }),
+        h("p", { text: "아이폰·아이패드는 '파일' 앱의 다운로드 폴더에 저장됩니다. 저장된 것을 확인했으면 끝내기를 누르세요." }), err,
+        h("div", { class: "actions", style: "margin-top:8px" },
+          btn("danger", "프로젝트 끝내기", () => finish(p.id)),
+          btn("", "다시 저장", async () => { const r = await save(p.id); if (r) { F().step = "web"; render(); } }),
+          btn("", "취소", reset)));
+      if (f.step === "confirm") {
+        const input = h("input", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: p.name, "aria-label": "삭제할 프로젝트 이름", "data-autofocus": "" });
+        const go = btn("danger", "영구 삭제", () => remove(p.id, input.value), { disabled: true });
+        input.oninput = () => { go.disabled = input.value.trim() !== String(p.name).trim(); };
+        input.onkeydown = (e) => { if (e.key === "Enter" && !go.disabled) remove(p.id, input.value); };
+        return h("div", { class: "notice", style: "border-color:var(--red,#e5484d)" },
+          h("strong", { text: `'${p.name}'을(를) 영구 삭제합니다.` }),
+          h("p", { text: "할 일, 목표, 미팅, 메시지, 주간 업데이트, 양식, 드라이브 파일과 팀원·입장 코드가 서버에서 모두 지워집니다. 되돌릴 수 없습니다." }),
+          f.saved ? h("p", { class: "msg ok", text: f.saved === "web" ? "작업 과정 내려받기를 시작했습니다. 저장된 것을 확인한 뒤 지우세요." : "작업 과정을 저장했습니다." }) : h("p", { class: "msg", style: "color:var(--muted)", text: "작업 과정을 저장하지 않았습니다." }),
+          h("label", { class: "field" }, h("span", { text: "확인하려면 프로젝트 이름을 똑같이 입력하세요" }), input), err,
+          h("div", { class: "actions", style: "margin-top:8px" }, go, btn("", "취소", reset)));
+      }
+      return h("div", { class: "notice" },
+        h("strong", { text: "작업 과정을 저장하시겠습니까?" }),
+        h("p", { text: del
+          ? "삭제하면 서버에서 모든 기록이 지워집니다. 먼저 할 일, 목표, 미팅, 메시지, 주간 업데이트, 양식, 드라이브 파일을 압축 파일(zip) 하나로 이 기기에 저장해 두는 것을 권합니다."
+          : "할 일, 목표, 미팅, 메시지, 주간 업데이트, 양식, 드라이브 파일을 압축 파일(zip) 하나로 이 기기에 저장합니다. 끝낸 뒤에도 서버의 기록은 지워지지 않고, 아래 '끝낸 프로젝트'에서 다시 열 수 있습니다." }),
+        del ? null : h("p", { class: "msg", style: "color:var(--muted)", text: "끝내면 팀원 화면에서 이 프로젝트가 빠지고, 입장 코드로 더 들어올 수 없습니다." }), err,
+        h("div", { class: "actions", style: "margin-top:8px" },
+          btn("primary", del ? "저장하고 계속" : "저장하고 끝내기", async () => afterSave(p, await save(p.id)), { "data-autofocus": "" }),
+          btn("danger", del ? "저장하지 않고 계속" : "저장하지 않고 끝내기", () => { if (del) { F().step = "confirm"; render(); } else finish(p.id); }),
+          btn("", "취소", reset)));
+    };
+    const rowFor = (p, isEnded) => {
+      const f = F(), open = f.pid === p.id && f.mode, busy = !!f.busy;
+      const head = h("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) auto" },
+        h("div", {}, h("div", { class: "t", text: p.name }), h("div", { class: "m", text: isEnded ? "끝남 · 기록은 서버에 남아 있습니다" : p.deadline ? `마감 ${p.deadline}` : "진행 중" })),
+        open ? h("span") : h("div", { class: "actions" },
+          isEnded ? btn("", "작업 과정 저장", async () => { S.fin = { pid: p.id, name: p.name, endedOpen: true }; const r = await save(p.id); if (r) done(r.web ? "내려받기를 시작했습니다." : "작업 과정을 저장했습니다.", r.path); }, { disabled: busy }) : null,
+          isEnded ? btn("", "다시 열기", () => act("fin", () => APP.reopenProject(p.id), `'${p.name}'을 다시 열었습니다.`), { disabled: busy })
+                  : btn("danger", "프로젝트 끝내기", () => start(p, "finish"), { disabled: busy }),
+          btn("danger", "삭제", () => start(p, "del"), { disabled: busy })));
+      return open ? h("div", {}, head, panel(p)) : head;
+    };
+    const f = F();
+    return h("section", { class: "box" }, h("h2", {}, "프로젝트 끝내기·삭제", h("span", { class: "pill", text: "PM" })),
+      h("p", { class: "sub", text: "프로젝트가 끝나면 끝내기를 누르세요. 그동안의 작업 과정을 압축 파일로 저장할 수 있습니다. 삭제는 서버의 기록까지 모두 지우며 되돌릴 수 없습니다." }),
+      f.doneMsg ? h("div", { class: "msg ok", role: "status" }, f.doneMsg, f.path && APP.showSaved ? btn("", "저장한 곳 열기", () => APP.showSaved(f.path), { style: "margin-left:8px" }) : null) : null,
+      f.busy && !f.mode ? h("div", { class: "notice" }, h("div", { id: "fintext", text: f.text || "잠시만요" })) : null,
+      f.err && !f.mode ? h("div", { class: "msg err", role: "status", text: f.err }) : null,
+      active.length ? h("div", { class: "rows" }, active.map((p) => rowFor(p, false))) : null,
+      ended.length ? h("details", { open: !!f.endedOpen || ended.some((p) => p.id === f.pid), ontoggle: (e) => { F().endedOpen = e.target.open; } }, h("summary", { text: `끝낸 프로젝트 ${ended.length}개` }),
+        h("div", { class: "rows" }, ended.map((p) => rowFor(p, true))), flashEl("fin")) : null);
   }
 
   function agentSettings() {

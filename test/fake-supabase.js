@@ -48,7 +48,8 @@
     storage: { from: () => ({
       async upload(p, file) { if (file.size > 52428800) return { error: { message: "The object exceeded the maximum allowed size" } }; const buf = Array.from(new Uint8Array(await file.arrayBuffer())); const r = await window.__store(claims(), "put", p, buf, file.type); return r.error ? { error: r.error } : { data: { path: p }, error: null }; },
       async download(p) { const r = await window.__store(claims(), "get", p); return r.error ? { data: null, error: r.error } : { data: new Blob([new Uint8Array(r.bytes)], { type: r.type }), error: null }; },
-      async remove(ps) { const r = await window.__store(claims(), "del", ps[0]); return r.error ? { error: r.error } : { data: [], error: null }; }
+      async remove(ps) { for (const x of ps) { const r = await window.__store(claims(), "del", x); if (r.error) return { error: r.error }; } return { data: [], error: null }; },
+      async list(prefix) { const r = await window.__store(claims(), "list", prefix + "/"); return r.error ? { data: null, error: r.error } : { data: r.names.map((name) => ({ name, id: name })), error: null }; }
     }) },
     async rpc(fn, args) {
       const ks = Object.keys(args || {}); const ps = ks.map((k) => val(args[k]));

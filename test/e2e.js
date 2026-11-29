@@ -33,12 +33,14 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   const agent = (args) => new Promise((res) => execFile("python3", ["-m", "kakaotalk_mcp.oddhr_agent", "--json", ...args], { cwd: AGENT_DIR, env: { ...process.env, ODD_HR_HOME: AGENT_HOME } }, (e, out, err) => { try { res(JSON.parse(String(out).trim().split("\n").pop())); } catch (x) { res({ ok: false, error: String(err || e) }); } }));
 
   const files = new Map();
+  global.__files = () => files;
   const store = async (claims, op, p, bytes, type) => {
     const pid = String(p).split("/")[0];
     const r = await sql(claims, "select public.is_member($1::uuid) m", [pid]);
     if (r.error || !r.rows[0].m) return { error: { message: "new row violates row-level security policy" } };
     if (op === "put") { files.set(p, { bytes, type }); return {}; }
     if (op === "get") return files.has(p) ? files.get(p) : { error: { message: "Object not found" } };
+    if (op === "list") return { names: [...files.keys()].filter((k) => k.startsWith(pid + "/")).map((k) => k.slice(pid.length + 1)) };
     files.delete(p); return {};
   };
   const browser = await chromium.launch();
@@ -482,6 +484,30 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await pm.click('.gate button:has-text("다시 열기")');
   await pm.waitForSelector(".gate", { state: "detached", timeout: 8000 }); await pm.waitForTimeout(400);
   ok((await asAdmin(`select archived from projects where name='양천경찰서 영상'`))[0].archived === false && (await pm.textContent("#main")).length > 50, "다시 열면 기록과 함께 돌아온다");
+
+  console.log("프로젝트 삭제");
+  await pm.goto(pm.url().split("#")[0] + "#settings"); await pm.waitForTimeout(400);
+  const delPid = (await asAdmin(`select id from projects where name='양천경찰서 영상'`))[0].id;
+  ok([...global.__files().keys()].some((k) => k.startsWith(delPid + "/")), "삭제 전 드라이브 파일이 있다");
+  await pm.click('#main button:text-is("삭제")'); await pm.waitForTimeout(200);
+  ok((await pm.textContent("#main")).includes("작업 과정을 저장하시겠습니까?"), "삭제도 먼저 작업 과정을 저장할지 묻는다");
+  await pm.click('#main button:text-is("저장하지 않고 계속")'); await pm.waitForTimeout(200);
+  ok((await pm.textContent("#main")).includes("되돌릴 수 없습니다"), "되돌릴 수 없다고 알린다");
+  await shot(pm, "24-delete-confirm");
+  const delBtn = '#main button:text-is("영구 삭제")';
+  ok(await pm.isDisabled(delBtn), "이름을 넣기 전에는 삭제 버튼이 잠겨 있다");
+  await pm.fill('#main input[aria-label="삭제할 프로젝트 이름"]', "양천경찰서"); 
+  ok(await pm.isDisabled(delBtn), "이름이 다르면 잠긴 채로 있다");
+  await pm.fill('#main input[aria-label="삭제할 프로젝트 이름"]', "양천경찰서 영상");
+  ok(!(await pm.isDisabled(delBtn)), "이름이 맞으면 삭제할 수 있다");
+  await pm.click(delBtn);
+  await pm.waitForSelector(".gate", { timeout: 10000 }); await pm.waitForTimeout(300);
+  const left = (await asAdmin(`select (select count(*) from projects)+(select count(*) from members)+(select count(*) from docs where project_id is not null)+(select count(*) from project_codes) n`))[0].n;
+  ok(Number(left) === 0, "프로젝트, 팀원, 기록, 입장 코드가 서버에서 지워진다");
+  ok(![...global.__files().keys()].some((k) => k.startsWith(delPid + "/")), "드라이브 파일도 지워진다");
+  ok((await pm.textContent(".gate")).includes("프로젝트 만들기") && !(await pm.textContent(".gate")).includes("다시 열기"), "삭제한 프로젝트는 다시 열기에도 없다");
+  await fresh(ed);
+  ok(await ed.isVisible(".gate"), "팀원 화면에서도 사라진다");
 
   console.log(`\n${pass}개 통과, ${fail}개 실패`);
   if (errs.length) console.log("화면 오류:\n" + errs.join("\n"));

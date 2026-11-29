@@ -66,6 +66,7 @@
     if (/Anonymous sign-ins are disabled/i.test(msg)) return "서버에서 '익명 로그인'이 꺼져 있습니다. PM에게 설정 안내의 2단계를 확인해 달라고 하세요.";
     if (/User already registered/i.test(msg)) return "이미 있는 계정입니다. 로그인을 누르세요.";
     if (/Password should be/i.test(msg)) return "비밀번호는 6자 이상이어야 합니다.";
+    if (/delete_project/i.test(msg) && /Could not find|does not exist|schema cache/i.test(msg)) return "팀 서버에 '프로젝트 삭제'가 아직 없습니다. 서버 업데이트(update-0.5.0.sql)를 한 번 실행해야 합니다.";
     if (/docs_collection_check|Bucket not found/i.test(msg)) return "팀 서버가 예전 버전입니다. PM이 서버 업데이트를 한 번 실행해야 합니다 (설치 안내의 '서버 업데이트').";
     if (/maximum allowed size|Payload too large|too large/i.test(msg)) return "50MB가 넘는 파일은 올릴 수 없습니다. 구글 드라이브 등에 올리고 링크로 등록하세요.";
     if (/already been registered|already registered/i.test(msg)) return "이미 쓰는 이메일입니다.";
@@ -265,6 +266,40 @@
     if (error) throw asErr(error);
     if (!data || !data.length) throw { code: "local", message: "PM만 프로젝트를 끝낼 수 있습니다." };
     await loadProjects(); ALL_COLS.forEach(emitCol); App.emit(); return App.projects.length;
+  };
+  // 프로젝트 영구 삭제 (PM, 이름을 똑같이 넣어야 함). 되돌릴 수 없다.
+  //  1) 서버에 삭제 기능이 있는지 먼저 확인 (빈 이름으로 불러 '이름이 맞지 않습니다'가 오면 있는 것)
+  //  2) 드라이브 파일(저장소)을 지운다  3) 프로젝트와 팀원·코드·기록을 지운다
+  App.deleteProject = async (pid, typedName, onProgress) => {
+    const say = (t) => { if (onProgress) onProgress(t); };
+    const proj = [...App.projects, ...(App.archived || [])].find((p) => p.id === pid);
+    if (!proj) throw { code: "local", message: "프로젝트를 찾지 못했습니다." };
+    if (!isPM(pid)) throw { code: "local", message: "PM만 프로젝트를 삭제할 수 있습니다." };
+    if (String(typedName || "").trim() !== String(proj.name).trim()) throw { code: "local", message: "프로젝트 이름이 맞지 않습니다." };
+    const pre = await sb.rpc("delete_project", { p_project: pid, p_name: "" });
+    if (pre.error && !/이름이 맞지 않습니다/.test(pre.error.message || "")) throw asErr(pre.error);
+    say("드라이브 파일을 지우는 중");
+    const paths = new Set();
+    try {
+      for (let off = 0; ; off += 1000) {
+        const { data, error } = await sb.storage.from(BUCKET).list(pid, { limit: 1000, offset: off });
+        if (error) break;
+        (data || []).forEach((f) => { if (f && f.name && f.id !== null) paths.add(`${pid}/${f.name}`); });
+        if (!data || data.length < 1000) break;
+      }
+    } catch (e) {}
+    [...rows.values()].filter((r) => r.project_id === pid && r.collection === "files" && r.data && r.data["경로"]).forEach((r) => paths.add(r.data["경로"]));
+    const all = [...paths];
+    for (let i = 0; i < all.length; i += 100) {
+      const { error } = await sb.storage.from(BUCKET).remove(all.slice(i, i + 100));
+      if (error) throw asErr(error);
+    }
+    say("프로젝트를 지우는 중");
+    const { error } = await sb.rpc("delete_project", { p_project: pid, p_name: proj.name });
+    if (error) throw asErr(error);
+    [...rows.keys()].forEach((k) => { if ((rows.get(k) || {}).project_id === pid) rows.delete(k); });
+    await loadProjects(); ALL_COLS.forEach(emitCol); App.emit();
+    return App.projects.length;
   };
   App.reopenProject = async (pid) => {
     const { data, error } = await sb.from("projects").update({ archived: false }).eq("id", pid).select();
