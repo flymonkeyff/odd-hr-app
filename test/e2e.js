@@ -30,7 +30,9 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
     };
     const p = lock.then(job, job); lock = p.catch(() => {}); return p;
   };
-  const asAdmin = async (text) => (await db.query(text)).rows;
+  // 관리자 질의도 화면 요청과 같은 줄에 세운다 (PGlite의 역할 상태는 연결 하나에 하나)
+  const adminQ = (text, params) => { const job = async () => { await db.exec("reset role"); return db.query(text, params); }; const p = lock.then(job, job); lock = p.catch(() => {}); return p; };
+  const asAdmin = async (text) => (await adminQ(text)).rows;
   const agent = (args) => new Promise((res) => execFile("python3", ["-m", "kakaotalk_mcp.oddhr_agent", "--json", ...args], { cwd: AGENT_DIR, env: { ...process.env, ODD_HR_HOME: AGENT_HOME } }, (e, out, err) => { try { res(JSON.parse(String(out).trim().split("\n").pop())); } catch (x) { res({ ok: false, error: String(err || e) }); } }));
 
   const files = new Map();
@@ -468,9 +470,10 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   const P7 = (await asAdmin(`select id from projects where name='양천경찰서 영상'`))[0].id;
   const edUid = await ed.evaluate(() => window.oddhrApp.uid);
   const SHOOT = "c0000000-0000-0000-0000-0000000000a1";
-  await db.query(`insert into members (project_id,user_id,name,role) values ($1,$2,'이촬영','촬영') on conflict do nothing`, [P7, SHOOT]);
+  await adminQ(`insert into members (project_id,user_id,name,role) values ($1,$2,'이촬영','촬영') on conflict do nothing`, [P7, SHOOT]);
   const axMsgs = async () => (await asAdmin(`select count(*)::int n from docs where collection='messages' and data ? 'ax'`))[0].n;
   const kst = (n) => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  await adminQ(`select set_config('oddhr.now', $1, false)`, [`${kst(0)}T10:00:00+09:00`]);   // 서버 시각을 오늘 10:00 KST로 (09:00 회차가 지난 뒤에도 시험이 흔들리지 않는지)
 
   console.log("0.7.0 회의 후보: 2건 중 1건을 빼면 미리보기 뒤에도 1건");
   await go(pm, "meetings");
@@ -493,7 +496,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   ok(!(await ed.textContent("body")).includes("썸네일 외주"), "확정 전에는 팀원에게 배정·알림 0건");
 
   console.log("0.7.0 업무: 내 업무 · 받은 제안 · 팀 전체");
-  await db.query(`insert into docs (id,project_id,collection,owner,data) values ('axrev',$1,'tasks',$2,$3::jsonb)`, [P7, edUid, JSON.stringify({ "할 일": "엔딩 자막 검토 받기", "상태": "검토 요청", "담당 역할": "편집", "담당자": "홍길동" })]);
+  await adminQ(`insert into docs (id,project_id,collection,owner,data) values ('axrev',$1,'tasks',$2,$3::jsonb)`, [P7, edUid, JSON.stringify({ "할 일": "엔딩 자막 검토 받기", "상태": "검토 요청", "담당 역할": "편집", "담당자": "홍길동" })]);
   await fresh(ed); await go(ed, "todo");
   const tabsT = await ed.textContent(".worktabs");
   ok(/내 업무 \d+/.test(tabsT) && /받은 제안 \d+/.test(tabsT) && /팀 전체 \d+/.test(tabsT), `업무 아래 세 탭 (${tabsT.replace(/\s+/g, " ").slice(0, 80)})`);
@@ -526,9 +529,9 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   ok((await axMsgs()) === 0 && (await asAdmin(`select count(*)::int n from rules`))[0].n === 0, "담고 적용해도 메시지·규칙 0건");
 
   console.log("0.7.0 ODD AI");
-  await db.query(`insert into docs (id,project_id,collection,owner,data) values ('axA',$1,$2,$3,$4::jsonb)`, [P7, "tasks", pmUid, JSON.stringify({ "할 일": "A편 편집", "상태": "진행", "담당 역할": "편집", "담당자": "홍길동", "마감": kst(1), "인계 단계": "촬영→편집" })]);
-  await db.query(`insert into docs (id,project_id,collection,owner,data) values ('axF1',$1,'files',$2,'{"이름":"A편_원본.mov","업무":"axA","인계 항목":"원본 영상"}')`, [P7, SHOOT]);
-  await db.query(`insert into docs (id,project_id,collection,owner,data) values ('ax11',$1,'meetings',$2,'{"제목":"편집 원온원","종류":"원온원","노트":"개인사정 비밀메모 XYZ"}')`, [P7, pmUid]);
+  await adminQ(`insert into docs (id,project_id,collection,owner,data) values ('axA',$1,$2,$3,$4::jsonb)`, [P7, "tasks", pmUid, JSON.stringify({ "할 일": "A편 편집", "상태": "진행", "담당 역할": "편집", "담당자": "홍길동", "마감": kst(1), "인계 단계": "촬영→편집" })]);
+  await adminQ(`insert into docs (id,project_id,collection,owner,data) values ('axF1',$1,'files',$2,'{"이름":"A편_원본.mov","업무":"axA","인계 항목":"원본 영상"}')`, [P7, SHOOT]);
+  await adminQ(`insert into docs (id,project_id,collection,owner,data) values ('ax11',$1,'meetings',$2,'{"제목":"편집 원온원","종류":"원온원","노트":"개인사정 비밀메모 XYZ"}')`, [P7, pmUid]);
   await fresh(pm); await go(pm, "home");
   ok((await pm.getAttribute("#oddai-fab", "aria-label")) === "ODD AI 채팅 열기", "오른쪽 아래 ODD 로고 버튼 (접근성 이름 'ODD AI 채팅 열기')");
   ok(!(await pm.isVisible(".ai-panel")), "패널은 저절로 열리지 않는다");
@@ -564,6 +567,8 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   ok(!log.includes("XYZ") && !log.includes("비밀메모"), "비공개 원온원 노트 노출 0건");
 
   console.log("0.7.0 반복 위임");
+  await adminQ(`update docs set data = data || $1::jsonb where id='axA'`, [JSON.stringify({ "마감": kst(4) })]);   // 회차가 미래가 되게 (앱의 1분 실행기가 실제 시각으로 돌아도 시험 중 자동 발송 0)
+  await fresh(pm); await pm.click("#oddai-fab"); await pm.waitForTimeout(200);
   for (let i = 0; i < 3; i++) await ask("촬영 담당에게 음원 요청 보내줘");
   await ask("다음에도 이렇게 해줘");
   await ask("음원이 빠지면 알려줘");
@@ -589,14 +594,14 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await go(pm, "home"); await pm.click("#oddai-fab"); await pm.waitForTimeout(200);
   await ask("그걸 촬영 담당에게 보내");
   const other = (await asAdmin(`insert into projects (name, created_by) values ('B 프로젝트', '${pmUid}') returning id`))[0].id;
-  await db.query(`insert into members (project_id,user_id,name,role,is_pm) values ($1,$2,'김피엠','PM',true)`, [other, pmUid]);
+  await adminQ(`insert into members (project_id,user_id,name,role,is_pm) values ($1,$2,'김피엠','PM',true)`, [other, pmUid]);
   await pm.evaluate(async (id) => { await window.oddhrApp.reload(); window.oddhrApp.setCurrentProject(id); }, other); await pm.waitForTimeout(400);
   await pm.click("#oddai-fab"); await pm.waitForTimeout(100); if (!(await pm.isVisible(".ai-panel"))) await pm.click("#oddai-fab");
   await pm.waitForTimeout(200);
   ok((await pm.textContent(".ai-log")).includes("이전 카드") && !(await pm.$('.ai-card.send button:text-is("보내기")')), "프로젝트를 바꾸면 이전 카드의 보내기 버튼이 사라진다");
   await pm.keyboard.press("Escape");
   await pm.evaluate((id) => window.oddhrApp.setCurrentProject(id), P7); await pm.waitForTimeout(200);
-  await db.query(`delete from projects where id=$1`, [other]);
+  await adminQ(`delete from projects where id=$1`, [other]);
 
   console.log("0.7.0 팀원: 다음 인수 건과 인계 패널");
   await fresh(ed); await go(ed, "home");
@@ -610,6 +615,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await ed.keyboard.press("Escape");
   const fab = await ph.evaluate(() => { const f = document.getElementById("oddai-fab"), n = document.querySelector("nav.side"); return f && n ? [f.getBoundingClientRect().bottom, n.getBoundingClientRect().top] : null; });
   ok(fab && fab[0] <= fab[1], `아이폰: ODD AI 버튼이 아래 탐색 막대와 겹치지 않는다 (${fab})`);
+  await adminQ(`select set_config('oddhr.now', '', false)`);
   }
 
   console.log("프로젝트 끝내기 (작업 과정 zip 저장)");

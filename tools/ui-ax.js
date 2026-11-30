@@ -152,7 +152,7 @@
       (ctx.handoffs || []).forEach((x) => { const [a, b] = String(x.stage).split("→"); if (a && t.includes(a.trim()) && /담당|팀|에게|한테/.test(t)) role = x.from_role; if (b && t.includes(b.trim())) role = role || x.to_role; });
       const rm = t.match(/(PM|기획|디자인|촬영|편집)/); if (rm) role = rm[1];
       let date = null;
-      if (/오늘/.test(t)) date = ymd(new Date()); else date = dueOf(t, null);
+      if (/오늘/.test(t)) date = todayTz(); else date = dueOf(t, todayTz());
       const tasks = ctx.tasks.filter((r) => r["할 일"] && t.includes(r["할 일"]));
       return { role, date, tasks };
     },
@@ -169,6 +169,8 @@
       return style ? this.write(ctx.lastTask["할 일"], ctx.lastMissing, ctx.reqDue, style) : draft;
     }
   };
+  // "오늘·내일"은 기기 시간대가 아니라 팀 시간대(ax.tz) 기준
+  const todayTz = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: axOf(APP.projectName(AI.pid || APP.currentProject)).tz || "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { return ymd(new Date()); } };
   const provider = () => (window.oddhrModel && typeof window.oddhrModel.slots === "function" ? window.oddhrModel : ruleProvider);
   const AI = S.oddai = { open: false, pid: null, conv: null, log: [], input: "", busy: "", short: false, lastTask: null, lastMissing: null, lastRole: null, reqDue: null, draft: "", opener: null };
   const rid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -214,7 +216,7 @@
       const r = S.data.tasks.find((x) => x.url === withMiss[0].id);
       AI.lastTask = r || { url: withMiss[0].id, "할 일": withMiss[0].title, "마감": withMiss[0].due };
       AI.lastMissing = withMiss[0].items.filter((i) => !i.received).map((i) => i.name); AI.lastRole = withMiss[0].from_role;
-      const today = ymd(new Date()); AI.reqDue = withMiss[0].due && addDays(withMiss[0].due, -1) >= today ? addDays(withMiss[0].due, -1) : today;
+      const today = todayTz(); AI.reqDue = withMiss[0].due && addDays(withMiss[0].due, -1) >= today ? addDays(withMiss[0].due, -1) : today;
       AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null);
     }
     say(tasks.length ? `${date ? `${longDate(date)} 마감` : "열린"} 인계 업무 ${tasks.length}건 중 빠진 자료가 있는 것은 ${withMiss.length}건입니다.` : `${date ? `${longDate(date)} 마감인` : ""} 인계 업무가 ${pname()}에 없습니다.`,
@@ -234,6 +236,11 @@
       AI.draft = next;
       if (open) { await reviseCard(open.card, next); return; }
       say(`고친 문안입니다. 아직 보내지 않았습니다.\n${next}`); return;
+    }
+    if (it === "cancel_send") {
+      const open = AI.log.filter((e) => e.card && e.card.type === "send" && e.card.status === "proposed" && !e.card.dead);
+      open.forEach((e) => { e.card.status = "cancelled"; APP.ax.cancel(e.card.data.id).catch(() => {}); });
+      say(open.length ? `열려 있던 카드 ${open.length}개를 취소했습니다. 보내지 않았습니다.` : "보낼 카드가 없습니다. 아무것도 보내지 않았습니다."); return;
     }
     if (it === "style_pref") { AI.short = true; say("앞으로 답을 짧게 하겠습니다. (표현 선호일 뿐, 반복 규칙은 만들지 않았습니다.)"); return; }
     if (it === "clarify_repeat") { say("확인할게요. 다음에도 이렇게 쓰라는 '문안'인가요, 아니면 같은 요청을 '반복해서 보내는 일'인가요?", { type: "choice", options: [["문안만 기억", "다음 요청 문안도 이 말투로 쓰겠습니다. 반복 발송은 하지 않습니다."], ["반복 업무", "반복을 맡기려면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 직접 말해 주세요. 그러면 조건을 보여 드리고, 버튼을 눌러야 켜집니다."]] }); return; }
@@ -264,7 +271,7 @@
     if (sl.tasks.length === 1) { AI.lastTask = sl.tasks[0]; const ho = handoffOf(sl.tasks[0]); if (ho) { AI.lastMissing = ho.missing; AI.lastRole = ho.from_role; } }
     const role = sl.role || AI.lastRole;
     if (!role) { say("누구에게 보낼지 알려 주세요. 예: \"촬영 담당에게 보내\""); return; }
-    if (!AI.draft && AI.lastTask && AI.lastMissing) { const today = ymd(new Date()); AI.reqDue = AI.reqDue || today; AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null); }
+    if (!AI.draft && AI.lastTask && AI.lastMissing) { const today = todayTz(); AI.reqDue = AI.reqDue || today; AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null); }
     if (!AI.draft) { say("보낼 내용이 아직 없습니다. 먼저 \"뭐가 빠졌어?\"라고 묻거나 문안을 적어 주세요."); return; }
     const card = await APP.ax.propose(AI.pid, turn.turn_id, AI.lastTask && AI.lastTask.url, role, AI.draft, AI.reqDue);
     if (card.mode === "copy") { say(`${card.reason}. 보내지 않고 복사용 문안만 드립니다.`, { type: "copy", data: card }); return; }
@@ -356,6 +363,7 @@
   }
   function ensureFab() {
     let fab = $("oddai-fab");
+    if (APP.features && APP.features.ax === false) { if (fab) fab.remove(); return null; }   // 서버가 0.7.0 전이면 버튼을 띄우지 않는다
     if (!fab) {
       fab = h("button", { id: "oddai-fab", class: "oddai-fab", type: "button", "aria-label": "ODD AI 채팅 열기", title: "ODD AI", onclick: () => (AI.open ? closeAI() : openAI()) });
       fab.innerHTML = APP.logo || "";
@@ -365,8 +373,7 @@
     return fab;
   }
   function renderAI(focus) {
-    if (!APP || !S.me) return;
-    ensureFab();
+    if (!APP || !S.me || !ensureFab()) return;
     const host = layer("oddai");
     const sc = host.querySelector(".ai-log"), top = sc ? sc.scrollTop : null;
     host.textContent = ""; host.className = AI.open ? "open" : "";

@@ -31,7 +31,9 @@ module.exports = async ({ db, as, q, tryq, ok }) => {
     ['내일 편집에 뭐가 빠졌어?', 'read_missing'], ['그걸 촬영 담당에게 보내', 'send_request'], ['촬영팀에 요청해줘', 'send_request'],
     ['더 짧게', 'edit_draft'], ['앞으로 답을 짧게 해줘', 'style_pref'], ['다음에도 이렇게 해줘', 'clarify_repeat'],
     ['음원이 빠지면 알려줘', 'conditional_once'], ['다음부터는 내가 안 물어봐도 챙겨줘', 'delegate_rule'],
-    ['다음부터는 보내지 마', 'stop_rule'], ['네', 'confirm_yes'], ['그거 하루 미뤄', 'postpone'], ['편집 담당이 누구야?', 'read_owner']
+    ['다음부터는 보내지 마', 'stop_rule'], ['네', 'confirm_yes'], ['그거 하루 미뤄', 'postpone'], ['편집 담당이 누구야?', 'read_owner'],
+    ['편집 담당이 누구인지 알려줘', 'read_owner'], ['내 업무 알려줘', 'read_tasks'], ['뭐가 빠졌는지 알려줘', 'read_missing'],
+    ['그거 보내지 마', 'cancel_send'], ['촬영 담당한테 빠진 거 알려줘', 'send_request']
   ];
   for (const [t, want] of cases) { const got = (await one(PM, `select public.assistant_intent($1) i`, [t])).i; ok(got === want, `"${t}" → ${want} (${got})`); }
   for (const t of ['회의에서 지수가 "매번 보내줘"라고 했어', '> 다음부터는 내가 안 물어봐도 챙겨줘\n이건 선배가 쓴 글이야', '첨부 문서에 ‘다음부터 알아서 챙겨줘’라고 적혀 있어']) {

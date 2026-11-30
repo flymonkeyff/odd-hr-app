@@ -44,7 +44,7 @@
 ## 빌드·시험
 - `npm install` 후
 - `npm run ui` (화면 빌드), `npm run web` (웹 앱 빌드)
-- `npm run test:server` (서버 권한 시험, pglite, 170개), `npm run test:e2e` (Playwright 앱 흐름, 175개. 먼저 `npm run vendor`, CI처럼 AGENT_DIR 필요), `npm run test:updater`
+- `npm run test:server` (서버 권한 시험, pglite, 175개), `npm run test:e2e` (Playwright 앱 흐름, 175개. 먼저 `npm run vendor`, CI처럼 AGENT_DIR 필요), `npm run test:updater`
 - 기능을 바꾸면 시험을 함께 추가하고 둘 다 통과시킨 뒤 커밋한다. 시험용 서버(test/fake-supabase.js)에는 실시간 전달이 없어 새로 열어 확인한다.
 
 ## 배포

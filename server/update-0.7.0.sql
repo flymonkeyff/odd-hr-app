@@ -127,7 +127,8 @@ begin
   if s ~ '다음(에|번에)도(이렇게|이대로|똑같이|같이)' then return 'clarify_repeat'; end if;
   if s ~ '(면|거든)알려(줘|주세요|줄래)' then return 'conditional_once'; end if;
   if s ~ '(더|좀)(짧게|길게|정중하게|부드럽게|공손하게|간단하게|자세히)' or s ~ '(문안|문구|초안|메시지)(을|를)?(고쳐|바꿔|수정)' then return 'edit_draft'; end if;
-  if s ~ '(보내|요청해|요청하|전달해|부탁해|물어봐|알려줘|알려주세요)' then return 'send_request'; end if;
+  if s ~ '(보내지마|보내지말|안보내|보내지않|보내면안)' then return 'cancel_send'; end if;
+  if s ~ '(보내|요청해|요청하|전달해|부탁해)' or s ~ '(에게|한테|께).*(알려|물어봐|물어)' then return 'send_request'; end if;
   if s ~ '(미뤄|미루|연기해|늦춰|당겨)' then return 'postpone'; end if;
   if s ~ '(빠졌|빠진|누락|안왔|안들어|미제출|뭐가없|없는거|안올라|안냈)' then return 'read_missing'; end if;
   if s ~ '(누가|누구|담당자)' then return 'read_owner'; end if;
