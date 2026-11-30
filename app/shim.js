@@ -66,7 +66,7 @@
     if (/Anonymous sign-ins are disabled/i.test(msg)) return "서버에서 '익명 로그인'이 꺼져 있습니다. PM에게 설정 안내의 2단계를 확인해 달라고 하세요.";
     if (/User already registered/i.test(msg)) return "이미 있는 계정입니다. 로그인을 누르세요.";
     if (/Password should be/i.test(msg)) return "비밀번호는 6자 이상이어야 합니다.";
-    if (/delete_project/i.test(msg) && /Could not find|does not exist|schema cache/i.test(msg)) return "팀 서버에 '프로젝트 삭제'가 아직 없습니다. 서버 업데이트(update-0.5.0.sql)를 한 번 실행해야 합니다.";
+    if (/delete_project/i.test(msg) && /Could not find|does not exist|schema cache/i.test(msg)) return "팀 서버에 '프로젝트 삭제'가 아직 없습니다. 서버 업데이트(update-0.6.0.sql)를 한 번 실행해야 합니다.";
     if (/docs_collection_check|Bucket not found/i.test(msg)) return "팀 서버가 예전 버전입니다. PM이 서버 업데이트를 한 번 실행해야 합니다 (설치 안내의 '서버 업데이트').";
     if (/maximum allowed size|Payload too large|too large/i.test(msg)) return "50MB가 넘는 파일은 올릴 수 없습니다. 구글 드라이브 등에 올리고 링크로 등록하세요.";
     if (/already been registered|already registered/i.test(msg)) return "이미 쓰는 이메일입니다.";
@@ -92,6 +92,11 @@
     App.members = ms || [];
     const saved = localStorage.getItem("oddhr.project");
     App.currentProject = App.projects.some((p) => p.id === saved) ? saved : (App.projects[0] || {}).id || null;
+    // 서버가 0.6.0 업데이트(팀별 대화방, 읽음 표시)를 했는지 한 번 확인
+    if (App.features === undefined && App.projects.length) {
+      const { error } = await sb.rpc("my_role", { p: App.projects[0].id });
+      App.features = { teams: !error };
+    }
     const pmProjects = App.projects.filter((p) => isPM(p.id));
     App.codes = {};
     if (pmProjects.length) {
@@ -140,7 +145,7 @@
   const rows = new Map();               // id → {id, project_id, collection, data, owner}
   const subs = [];                      // {collection, fn}
   const colName = (path) => (/^data\/users\//.test(path) ? "quick" : path);
-  const ALL_COLS = ["tasks", "goals", "meetings", "flags", "quick", "messages", "files", "weekly"];
+  const ALL_COLS = ["tasks", "goals", "meetings", "flags", "quick", "messages", "files", "weekly", "forms", "reads"];
   const snap = (collection) => ({
     docs: [...rows.values()].filter((r) => r.collection === collection && App.projects.some((p) => p.id === r.project_id)).map((r) => ({
       id: r.id, exists: true, metadata: { fromCache: false },
@@ -209,6 +214,7 @@
               if (existing) {
                 const { error } = await sb.from("docs").update({ data: strip(data) }).eq("id", id);
                 if (error) throw asErr(error);
+                rows.set(id, { ...existing, data: strip(data) }); emitCol(collection);
                 return;
               }
               const row = { id, project_id: pickProject(data), collection, data: strip(data) };

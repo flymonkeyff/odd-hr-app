@@ -179,6 +179,13 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   msgs = await asAdmin(`select data from docs where collection='messages' and data ? 'to'`);
   ok(msgs.length === 1 && msgs[0].data.to === pmUid, "1:1 메시지가 PM에게 간다");
   await shot(ed, "08-messages");
+  const listTxt = await ed.textContent(".chat-list");
+  ok(listTxt.includes("프로젝트 전체 메시지") && listTxt.includes("프로젝트 팀별 메시지") && listTxt.includes("개인 메시지"), "메시지가 전체·팀별·개인 세 범주로 나뉜다");
+  ok(listTxt.includes("편집팀") && !listTxt.includes("PM팀"), "팀원에게는 자기 팀 대화방만 보인다");
+  await ed.click('.chat-list button.row:has-text("편집팀")'); await ed.waitForTimeout(200);
+  await ed.fill("#chatin", "편집팀끼리: 컷 리스트 공유합니다"); await ed.press("#chatin", "Enter"); await ed.waitForTimeout(400);
+  ok((await asAdmin(`select count(*)::int n from docs where collection='messages' and data->>'team'='편집' and data->>'text' like '편집팀끼리%'`))[0].n === 1, "팀별 대화방 글은 팀 표시와 함께 저장된다");
+  ok((await ed.textContent("#chatlog")).includes("✓ 0/1 읽음"), "팀 글 옆에 읽은 사람 수가 보인다 (PM 1명 중 0명)");
 
   console.log("할 일 제안 → 알림 → 수락 → 알림");
   await go(ed, "tasks");
@@ -291,7 +298,14 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await ed.click('.file-pick button.row:has-text("콘티 v2.txt")'); await ed.waitForTimeout(500);
   const fm = (await asAdmin(`select data from docs where collection='messages' and data ? 'file'`))[0];
   ok(fm && fm.data.to === pmUid && fl.length && fm.data.file, "1:1 메시지로 파일 위치를 보낸다");
-  await fresh(pm); await go(pm, "messages"); await pm.click('.chat-list button.row:has(.avatar:not(.group)):has-text("홍길동")'); await pm.waitForTimeout(300);
+  ok((await ed.textContent("#chatlog")).includes("✓ 보냄") && !(await ed.textContent("#chatlog")).includes("✓✓ 읽음"), "상대가 읽기 전에는 ✓ 보냄");
+  await fresh(pm); await go(pm, "messages");
+  ok((await pm.textContent(".chat-list")).includes("편집팀"), "PM에게는 팀별 대화방이 보인다");
+  await pm.click('.chat-list button.row:has(.avatar:not(.group)):has-text("홍길동")'); await pm.waitForTimeout(1200);
+  ok((await asAdmin(`select count(*)::int n from docs where collection='reads' and data->'ch' ? 'dm:${uid}'`))[0].n === 1, "열어 본 사람의 읽음 기록이 서버에 남는다");
+  await fresh(ed); await go(ed, "messages"); await ed.click('.chat-list button.row:has-text("김피엠")'); await ed.waitForTimeout(300);   // 시험용 서버에는 실시간 전달이 없어 새로 연다
+  ok((await ed.textContent("#chatlog")).includes("✓✓ 읽음"), "상대가 읽으면 보낸 쪽에 ✓✓ 읽음이 뜬다");
+  await shot(ed, "26-read-receipt");
   ok((await pm.textContent(".chat-log")).includes("드라이브 › 양천경찰서 영상 › 편집"), "받은 쪽에 파일 이름과 드라이브 위치가 보인다");
   await pm.click('.fchip button:text-is("위치 보기")'); await pm.waitForTimeout(400);
   ok(pm.url().endsWith("#drive") && (await pm.$(".file-row")) !== null, "누르면 드라이브의 그 폴더로 간다");
@@ -438,7 +452,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await shot(ph, "13-iphone-home");
   await ph.goto(ph.url().split("#")[0] + "#messages"); await ph.waitForTimeout(400);
   await shot(ph, "14-iphone-messages");
-  ok((await ph.textContent("#main")).includes("프로젝트 대화방"), "아이폰에서 메시지 목록이 열린다");
+  ok((await ph.textContent("#main")).includes("프로젝트 전체 메시지"), "아이폰에서 메시지 목록이 열린다");
 
   console.log("큰 화면");
   await pm.setViewportSize({ width: 1776, height: 966 });   // 2560px 창을 자동 145%로 본 것과 같은 크기

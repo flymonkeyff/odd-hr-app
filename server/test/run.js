@@ -141,6 +141,28 @@ const ok = (c, m) => { if (c) { pass++; console.log('  O', m); } else { fail++; 
   ok((await q(`select (select count(*) from projects where id=$1)+(select count(*) from members where project_id=$1)+(select count(*) from docs where project_id=$1)+(select count(*) from project_codes where project_id=$1) n`, [P2id])).rows[0].n == 0, '팀원·코드·기록이 함께 지워진다');
   ok((await q(`select count(*)::int n from docs where project_id=$1`, [P])).rows[0].n > 0, '다른 프로젝트 기록은 그대로');
 
+  console.log('팀별 대화방과 읽음 표시');
+  const DES = '55555555-5555-5555-5555-555555555555';
+  await q(`insert into members (project_id,user_id,name,role) values ($1,$2,'편집이','편집'),($1,$3,'디자이너','디자인') on conflict do nothing`, [P, EDIT, DES]);
+  const ins = (uid, id, data) => as(uid, true, () => tryq(`insert into docs (id,project_id,collection,data) values ($1,$2,'messages',$3::jsonb)`, [id, P, JSON.stringify(data)]));
+  ok(await ins(EDIT, 'tm1', { text: '편집팀 공지', team: '편집' }) === null, '편집 팀원은 편집 팀 대화방에 쓴다');
+  ok(await ins(EDIT, 'tm2', { text: '남의 팀', team: '디자인' }) !== null, '다른 팀 대화방에는 쓸 수 없다');
+  ok(await ins(EDIT, 'tm3', { text: '섞기', team: '편집', to: DES }) !== null, '팀 글과 1:1을 섞을 수 없다');
+  ok(await as(PM, false, () => tryq(`insert into docs (id,project_id,collection,data) values ('tm4',$1,'messages','{"text":"PM이 디자인팀에","team":"디자인"}')`, [P])) === null, 'PM은 어느 팀 대화방에도 쓴다');
+  const seesMsg = async (uid, id) => (await as(uid, uid !== PM, () => q(`select count(*)::int n from docs where id=$1`, [id]))).rows[0].n === 1;
+  ok(!(await seesMsg(DES, 'tm1')) && await seesMsg(EDIT, 'tm1') && await seesMsg(PM, 'tm1'), '팀 글은 그 팀과 PM만 읽는다');
+  ok(await seesMsg(DES, 'tm4') && !(await seesMsg(EDIT, 'tm4')), 'PM이 쓴 팀 글도 그 팀만 읽는다');
+  await as(EDIT, true, () => tryq(`update docs set data = data || '{"team":"디자인"}' where id='tm1'`));
+  ok((await q(`select data->>'team' t from docs where id='tm1'`)).rows[0].t === '편집', '팀 글을 다른 팀으로 옮길 수 없다');
+  const rid = (pid, uid) => 'rd_' + pid.replace(/-/g, '') + '_' + uid.replace(/-/g, '');
+  const rins = (uid, id) => as(uid, true, () => tryq(`insert into docs (id,project_id,collection,data) values ($1,$2,'reads','{"ch":{"all":"2026-11-30T10:00:00Z"}}')`, [id, P]));
+  ok(await rins(EDIT, rid(P, EDIT)) === null, '내 읽음 기록을 남긴다');
+  ok(await rins(EDIT, rid(P, DES)) !== null, '남의 이름으로 읽음 기록을 만들 수 없다');
+  ok(await seesMsg(DES, rid(P, EDIT)), '같은 프로젝트 멤버는 읽음 기록을 본다 (읽음 표시)');
+  await as(DES, true, () => tryq(`update docs set data='{"ch":{}}' where id=$1`, [rid(P, EDIT)]));
+  ok((await q(`select data->'ch'->>'all' a from docs where id=$1`, [rid(P, EDIT)])).rows[0].a === '2026-11-30T10:00:00Z', '남의 읽음 기록은 고칠 수 없다');
+  ok(await as(EDIT, true, () => tryq(`update docs set data='{"ch":{"all":"2026-11-30T11:00:00Z"}}' where id=$1`, [rid(P, EDIT)])) === null, '내 읽음 기록은 고친다');
+
   console.log(`\n${pass}개 통과, ${fail}개 실패`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

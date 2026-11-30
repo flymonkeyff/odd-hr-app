@@ -37,11 +37,12 @@ const uiCfgPath = () => path.join(app.getPath("userData"), "ui.json");
 const SCALES = ["auto", "1", "1.15", "1.3", "1.5"];
 let uiScale = (readJson(uiCfgPath()) || {}).scale || "auto";
 if (!SCALES.includes(String(uiScale))) uiScale = "auto";
-function autoZoom(width) { return Math.min(1.6, Math.max(1, Math.round((width / 1760) * 20) / 20)); }
+// 너비 1760, 높이 880을 기준으로, 둘 중 작은 쪽에 맞춘다 (낮은 창에서 메뉴가 잘리지 않게)
+function autoZoom(width, height) { const r = Math.min(width / 1760, (height || 9999) / 880); return Math.min(1.6, Math.max(1, Math.round(r * 20) / 20)); }
 function applyZoom() {
   if (!win || win.isDestroyed()) return;
-  const [w] = win.getContentSize();
-  const z = uiScale === "auto" ? autoZoom(w) : Number(uiScale);
+  const [w, hgt] = win.getContentSize();
+  const z = uiScale === "auto" ? autoZoom(w, hgt) : Number(uiScale);
   if (Math.abs(win.webContents.getZoomFactor() - z) > 0.001) win.webContents.setZoomFactor(z);
 }
 

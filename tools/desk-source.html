@@ -50,7 +50,9 @@ nav.side {
   border-right: 0.5px solid var(--sep-strong);
   padding-block: 20px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: 12px;
   display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; z-index: 5;
+  overflow-y: auto; overscroll-behavior: contain;   /* 창이 낮거나 크게 확대해도 아래 메뉴(설정 등)가 잘리지 않게 */
 }
+.menu { flex: none; }
 .logo { display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
 .logo .mark { height: 22px; width: auto; fill: #F15524; flex: none; }
 .logo .word { font-family: var(--font-display); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; line-height: 1; }
@@ -218,6 +220,7 @@ button.row:hover { background: var(--fill-2); }
   .app { grid-template-columns: minmax(0, 1fr); }
   nav.side {
     position: fixed; inset: auto 0 0 0; top: auto; height: auto; flex-direction: row; gap: 0; z-index: 20;
+    overflow: visible;
     border-right: 0; border-top: 0.5px solid var(--sep-strong);
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   }
@@ -318,7 +321,7 @@ button.row:hover { background: var(--fill-2); }
     data: { tasks: [], goals: [], meetings: [] },
     sel: { task: null, meeting: null }, flash: {},
     filter: { role: "전체", project: "전체", showDone: false, mine: null, toMe: false },
-    msgs: [], files: [], weeklies: [], chat: { ch: null }, drive: { folder: "전체", q: "", proj: null, busy: "" }, editTask: null, minutes: null, prefill: null, newProj: null, notifOpen: false,
+    msgs: [], reads: [], files: [], weeklies: [], chat: { ch: null }, drive: { folder: "전체", q: "", proj: null, busy: "" }, editTask: null, minutes: null, prefill: null, newProj: null, notifOpen: false,
     meetTab: "upcoming", busy: false, aiState: null, ai: null, risk: null, dismiss: null
   };
   const $ = (id) => document.getElementById(id);
@@ -781,7 +784,8 @@ button.row:hover { background: var(--fill-2); }
       on("messages", "msgs", (a, b) => T(a.at) - T(b.at)),
       on("files", "files", (a, b) => T(b.at) - T(a.at)),
       on("weekly", "weeklies", (a, b) => T(b["제출"]) - T(a["제출"])),
-      on("forms", "forms", (a, b) => T(b.at) - T(a.at))
+      on("forms", "forms", (a, b) => T(b.at) - T(a.at)),
+      on("reads", "reads", () => 0)
     ];
   }
 
@@ -1627,22 +1631,74 @@ button.row:hover { background: var(--fill-2); }
 
   // ---------- 메시지 ----------
   const nameOf = (uid) => { if (!APP) return "팀원"; if (uid === S.me) return "나"; const m = APP.members.find((x) => x.user_id === uid); return m ? m.name : "나간 사람"; };
+  const teamsOn = () => !!(APP && APP.features && APP.features.teams);
+  const ROLE_ORDER = ["PM", "기획", "디자인", "촬영", "편집"];
   function channels() {
     if (!APP || !S.me) return [];
-    const list = APP.projects.map((p) => ({ id: `p:${p.id}`, name: p.name, kind: "프로젝트", pid: p.id }));
+    const many = APP.projects.length > 1;
+    const list = APP.projects.map((p) => ({ id: `p:${p.id}`, name: p.name, kind: "프로젝트", pid: p.id, key: "all" }));
+    // 팀별 대화방: 내 역할 팀 (PM은 그 프로젝트의 모든 팀)
+    if (teamsOn()) APP.projects.forEach((p) => {
+      const me = APP.myMember(p.id); if (!me) return;
+      const roles = me.is_pm ? [...new Set(APP.members.filter((m) => m.project_id === p.id).map((m) => m.role))] : [me.role];
+      roles.sort((a, b) => ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b))
+        .forEach((r) => list.push({ id: `t:${p.id}:${r}`, name: `${r}팀${many ? " · " + p.name : ""}`, kind: "팀", pid: p.id, team: r, key: `team:${r}` }));
+    });
     const seen = new Set();
     APP.members.filter((m) => m.user_id !== S.me && APP.projects.some((p) => p.id === m.project_id)).forEach((m) => {
       if (seen.has(m.user_id)) return; seen.add(m.user_id);
-      list.push({ id: `d:${m.user_id}`, name: m.name, kind: m.role, uid: m.user_id, pid: m.project_id });
+      list.push({ id: `d:${m.user_id}`, name: m.name, kind: m.role, uid: m.user_id, pid: m.project_id, key: `dm:${m.user_id}` });
     });
     return list;
   }
-  const inCh = (c, m) => c.uid ? (m.to === c.uid && m.from === S.me) || (m.from === c.uid && m.to === S.me) : !m.to && pidOf(m["프로젝트"]) === c.pid;
+  const inCh = (c, m) => c.uid ? (m.to === c.uid && m.from === S.me) || (m.from === c.uid && m.to === S.me)
+    : c.team ? m.team === c.team && !m.to && pidOf(m["프로젝트"]) === c.pid
+    : !m.to && !m.team && pidOf(m["프로젝트"]) === c.pid;
   const readKey = (id) => `oddhr.read.${S.me}.${id}`;
-  const unreadIn = (id) => { const c = channels().find((x) => x.id === id); if (!c) return 0; const r = Number(lsGet(readKey(id)) || 0); return S.msgs.filter((m) => inCh(c, m) && m.from !== S.me && T(m.at) > r).length; };
+  // 읽음 기록 (서버): 사람마다 프로젝트에 문서 하나, id = rd_<프로젝트>_<사람>. 안에 { ch: { all, "team:편집", "dm:<상대>": 읽은 시각 } }
+  const hex = (u) => String(u || "").replace(/-/g, "");
+  const readDocId = (pid, uid) => `rd_${hex(pid)}_${hex(uid)}`;
+  const uidOfRead = (id) => { const x = String(id).split("_")[2] || ""; return x.length === 32 ? `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}` : ""; };
+  // uid가 이 대화방(key)을 마지막으로 읽은 시각. 1:1은 어느 프로젝트 문서에 있든 가장 늦은 것
+  const readAt = (uid, pid, key) => (S.reads || []).reduce((t, r) => {
+    if (uidOfRead(r.url) !== uid) return t;
+    if (!key.startsWith("dm:") && r.url !== readDocId(pid, uid)) return t;
+    return Math.max(t, T((r.ch || {})[key]) || 0);
+  }, 0);
+  const myRead = (c) => Math.max(Number(lsGet(readKey(c.id)) || 0), readAt(S.me, c.pid, c.key));
+  const unreadIn = (id) => { const c = channels().find((x) => x.id === id); if (!c) return 0; const r = myRead(c); return S.msgs.filter((m) => inCh(c, m) && m.from !== S.me && T(m.at) > r).length; };
+  // 이 대화방에서 내 글을 읽을 사람들
+  const audience = (c) => c.uid ? [c.uid] : APP.members.filter((m) => m.project_id === c.pid && m.user_id !== S.me && (!c.team || m.role === c.team || m.is_pm)).map((m) => m.user_id);
+  const keyFor = (c, reader) => c.uid ? `dm:${S.me}` : c.key;   // 상대 문서에서 나와의 1:1은 dm:<나>
+  const readTimer = {};
+  function markRead(c) {
+    lsSet(readKey(c.id), String(Date.now()));
+    if (!teamsOn() || !S.db) return;
+    const latest = S.msgs.filter((m) => inCh(c, m)).reduce((t, m) => Math.max(t, T(m.at) || 0), 0);
+    if (!latest || readAt(S.me, c.pid, c.key) >= latest) return;
+    clearTimeout(readTimer[c.id]);
+    readTimer[c.id] = setTimeout(() => {
+      const id = readDocId(c.pid, S.me);
+      const cur = (S.reads || []).find((r) => r.url === id);
+      const ch = Object.assign({}, (cur && cur.ch) || {}, { [c.key]: new Date().toISOString() });
+      S.db.collection("reads").doc(id).set({ ch, "프로젝트": APP.projectName(c.pid) }).catch(() => {});
+    }, 400);
+  }
+  // 내 글 옆 체크: 1:1은 ✓ 보냄 / ✓✓ 읽음, 여럿은 읽은 사람 수
+  function receipt(c, m) {
+    if (!teamsOn()) return null;
+    const who = audience(c), at = T(m.at) || 0;
+    if (!who.length) return null;
+    const read = who.filter((u) => readAt(u, c.pid, keyFor(c, u)) >= at);
+    const all = read.length === who.length;
+    const title = c.uid ? (all ? `${c.name}님이 읽었습니다` : `${c.name}님이 아직 읽지 않았습니다`)
+      : `읽음: ${read.map(nameOf).join(", ") || "없음"}${all ? "" : ` · 안 읽음: ${who.filter((u) => !read.includes(u)).map(nameOf).join(", ")}`}`;
+    const text = c.uid ? (all ? "✓✓ 읽음" : "✓ 보냄") : all ? "✓✓ 모두 읽음" : `✓ ${read.length}/${who.length} 읽음`;
+    return h("span", { class: "rcpt" + (all ? " read" : ""), title, "aria-label": title, text });
+  }
   function chatLog(c) {
     const list = S.msgs.filter((m) => inCh(c, m));
-    if (!list.length) return [h("div", { class: "empty", text: c.uid ? `${c.name}님에게 첫 메시지를 보내 보세요. 두 사람만 봅니다.` : "프로젝트 팀 전체가 보는 대화방입니다. 첫 글을 남겨 보세요." })];
+    if (!list.length) return [h("div", { class: "empty", text: c.uid ? `${c.name}님에게 첫 메시지를 보내 보세요. 두 사람만 봅니다.` : c.team ? `${c.team}팀과 PM만 보는 대화방입니다. 첫 글을 남겨 보세요.` : "프로젝트 멤버 전체가 보는 대화방입니다. 첫 글을 남겨 보세요." })];
     let day = "";
     return list.map((m) => {
       const d = String(m.at || "").slice(0, 10), mine = m.from === S.me, out = [];
@@ -1652,7 +1708,7 @@ button.row:hover { background: var(--fill-2); }
           mine || c.uid ? null : h("div", { class: "who", text: nameOf(m.from) }),
           m.file ? fileChip(m) : h("div", { class: "txt", text: m.text }),
           m.task && S.data.tasks.some((r) => r.url === m.task) ? h("button", { class: "task-link", type: "button", text: `☐ ${S.data.tasks.find((r) => r.url === m.task)["할 일"]} · ${statusOf(S.data.tasks.find((r) => r.url === m.task))}`, onclick: () => openTask(m.task) }) : null,
-          h("div", { class: "meta" }, h("span", { text: hm(m.at) }),
+          h("div", { class: "meta" }, mine ? receipt(c, m) : null, h("span", { text: hm(m.at) }),
             h("button", { class: "linkish", type: "button", text: "할 일로", title: "이 메시지로 할 일을 만들거나 업무 요청을 보냅니다 (화면을 떠나지 않음)", onclick: () => openQuick({ kind: !mine && m.from ? "업무 요청" : "할 일", title: titleOf(String(m.text).replace(/^「.*?」\s*/, "").split("\n")[0]), quote: `[${nameOf(m.from)}] ${String(m.text).slice(0, 300)}`, who: !mine && m.from ? nameOf(m.from) : "", proj: APP.projectName(c.pid) }) }),
             mine ? h("button", { class: "linkish danger", type: "button", text: "지우기", onclick: () => act("chat", () => S.db.collection("messages").doc(m.url).delete(), "지웠습니다.") }) : null))));
       return out;
@@ -1664,20 +1720,24 @@ button.row:hover { background: var(--fill-2); }
     const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
     log.textContent = ""; [chatLog(c)].flat(Infinity).forEach((n) => n && log.appendChild(n));
     if (atEnd) log.scrollTop = log.scrollHeight;
-    lsSet(readKey(c.id), String(Date.now()));
+    markRead(c);
   }
   async function sendMsg(c, text, fileId, taskId) {
     const body = { text: text.slice(0, 4000), at: new Date().toISOString(), "프로젝트": APP.projectName(c.pid) };
     if (fileId) body.file = fileId;
     if (taskId) body.task = taskId;
     if (c.uid) body.to = c.uid;
+    if (c.team) body.team = c.team;
     await S.db.collection("messages").doc(`m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`).set(body);
   }
   function chatListBox(chs, c, item) {
     item = item || ((ch) => h("button", { class: "row", type: "button", onclick: () => { S.chat.ch = ch.id; S.chat.list = false; render(); } }, h("div", { class: "avatar small" + (ch.uid ? "" : " group"), text: ch.uid ? ch.name.slice(0, 1) : "#" }), h("div", {}, h("div", { class: "t", text: ch.name })), h("span")));
     return h("section", { class: "box chat-list" + (S.chat.list === false && (c || S.chat.ch === "gmail") ? " hide-narrow" : "") },
-      h("div", { class: "group-title" }, "프로젝트 대화방"), h("div", { class: "rows" }, chs.filter((x) => !x.uid).map(item)),
-      chs.some((x) => x.uid) ? [h("div", { class: "group-title" }, "1:1 메시지"), h("div", { class: "rows" }, chs.filter((x) => x.uid).map(item))] : h("div", { class: "msg", style: "color:var(--muted)", text: "팀원이 들어오면 1:1 메시지를 보낼 수 있습니다." }),
+      h("div", { class: "group-title" }, "프로젝트 전체 메시지"), h("div", { class: "rows" }, chs.filter((x) => x.kind === "프로젝트").map(item)),
+      h("div", { class: "group-title" }, "프로젝트 팀별 메시지"),
+      teamsOn() ? h("div", { class: "rows" }, chs.filter((x) => x.kind === "팀").map(item)) : h("div", { class: "msg", style: "color:var(--muted)", text: "팀 서버 업데이트(0.6.0) 뒤에 쓸 수 있습니다." }),
+      h("div", { class: "group-title" }, "개인 메시지"),
+      chs.some((x) => x.uid) ? h("div", { class: "rows" }, chs.filter((x) => x.uid).map(item)) : h("div", { class: "msg", style: "color:var(--muted)", text: "팀원이 들어오면 개인 메시지를 보낼 수 있습니다." }),
       APP && APP.gmailAvailable ? [h("div", { class: "group-title" }, "메일"), h("div", { class: "rows" }, h("button", { class: "row", type: "button", "aria-selected": String(S.chat.ch === "gmail"), onclick: () => { S.chat.ch = "gmail"; S.chat.list = false; render(); } },
         h("div", { class: "avatar small group", "aria-hidden": "true", text: "M" }), h("div", {}, h("div", { class: "t", text: "Gmail" }), h("div", { class: "m", text: APP.gmailToken() ? APP.gmailEmail() || "연결됨" : "구글 로그인으로 연결" })), h("span")))] : null);
   }
@@ -1685,17 +1745,17 @@ button.row:hover { background: var(--fill-2); }
     if (!APP) return [pageHead("메시지", "앱에서만 쓸 수 있습니다.")];
     const chs = channels();
     if (S.chat.ch !== "gmail" && !chs.find((x) => x.id === S.chat.ch)) S.chat.ch = (chs.find((x) => x.pid === APP.currentProject) || chs[0] || {}).id || null;
-    if (S.chat.ch === "gmail") return [pageHead("메시지", "팀 대화방은 프로젝트 멤버 모두가, 1:1 메시지는 두 사람만 봅니다."), h("div", { class: "chat-split open" }, chatListBox(chs, null), h("div", {}, h("button", { class: "btn small show-narrow", type: "button", text: "‹ 목록", onclick: () => { S.chat.ch = null; S.chat.list = true; render(); } }), gmailPanel()))];
+    if (S.chat.ch === "gmail") return [pageHead("메시지", "전체 메시지는 프로젝트 멤버 모두가, 팀별 메시지는 그 팀과 PM이, 개인 메시지는 두 사람만 봅니다."), h("div", { class: "chat-split open" }, chatListBox(chs, null), h("div", {}, h("button", { class: "btn small show-narrow", type: "button", text: "‹ 목록", onclick: () => { S.chat.ch = null; S.chat.list = true; render(); } }), gmailPanel()))];
     const c = chs.find((x) => x.id === S.chat.ch);
     const last = (ch) => { const l = S.msgs.filter((m) => inCh(ch, m)); return l[l.length - 1]; };
     const item = (ch) => { const n = unreadIn(ch.id), l = last(ch); return h("button", { class: "row", type: "button", "aria-selected": String(ch.id === S.chat.ch), onclick: () => { S.chat.ch = ch.id; S.chat.list = false; render(); } },
-      h("div", { class: "avatar small" + (ch.uid ? "" : " group"), "aria-hidden": "true", text: ch.uid ? ch.name.slice(0, 1) : "#" }),
-      h("div", {}, h("div", { class: "t", text: ch.name }), h("div", { class: "m", text: l ? `${l.from === S.me ? "나: " : ""}${String(l.text).slice(0, 40)}` : ch.uid ? ch.kind : "팀 전체 대화방" })),
+      h("div", { class: "avatar small" + (ch.uid ? "" : " group"), "aria-hidden": "true", text: ch.uid ? ch.name.slice(0, 1) : ch.team ? ch.team.slice(0, 1) : "#" }),
+      h("div", {}, h("div", { class: "t", text: ch.name }), h("div", { class: "m", text: l ? `${l.from === S.me ? "나: " : ""}${String(l.text).slice(0, 40)}` : ch.uid ? ch.kind : ch.team ? `${ch.team}팀과 PM` : "프로젝트 전체" })),
       n ? h("span", { class: "badge", text: String(n) }) : h("span", { class: "m", text: l ? hm(l.at) : "" })); };
     const left = chatListBox(chs, c, item);
     if (!c) return [pageHead("메시지", ""), left];
-    lsSet(readKey(c.id), String(Date.now()));
-    const input = h("textarea", { id: "chatin", class: "quick-in", rows: 1, placeholder: c.uid ? `${c.name}님에게 메시지 (Enter 보내기, Shift+Enter 줄바꿈)` : `${c.name} 팀 전체에게 (Enter 보내기, Shift+Enter 줄바꿈)`, value: S.chat.draft || "",
+    markRead(c);
+    const input = h("textarea", { id: "chatin", class: "quick-in", rows: 1, placeholder: c.uid ? `${c.name}님에게 메시지 (Enter 보내기, Shift+Enter 줄바꿈)` : c.team ? `${c.team}팀에게 (Enter 보내기, Shift+Enter 줄바꿈)` : `${c.name} 전체에게 (Enter 보내기, Shift+Enter 줄바꿈)`, value: S.chat.draft || "",
       oninput: (e) => { S.chat.draft = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; },
       onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
     const send = async () => {
@@ -1708,7 +1768,7 @@ button.row:hover { background: var(--fill-2); }
     const right = h("section", { class: "box chat" },
       h("div", { class: "chat-head" },
         h("button", { class: "btn small show-narrow", type: "button", text: "‹ 목록", onclick: () => { S.chat.list = true; render(); } }),
-        h("h2", {}, c.name, h("span", { class: "n", text: c.uid ? `1:1 · ${c.kind}` : `팀 ${APP.members.filter((m) => m.project_id === c.pid).length}명` }))),
+        h("h2", {}, c.name, h("span", { class: "n", text: c.uid ? `개인 · ${c.kind}` : c.team ? `${audience(c).length + 1}명 · ${c.team}팀과 PM` : `전체 ${APP.members.filter((m) => m.project_id === c.pid).length}명` }))),
       log,
       S.chat.pick ? filePicker(c) : null,
       h("div", { class: "quick-bar" },
@@ -1716,7 +1776,7 @@ button.row:hover { background: var(--fill-2); }
         input, h("button", { class: "btn primary", type: "button", text: "보내기", onclick: send })),
       flashEl("chat"));
     setTimeout(() => { const lg = $("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; }, 0);
-    return [pageHead("메시지", "팀 대화방은 프로젝트 멤버 모두가, 1:1 메시지는 두 사람만 봅니다. 메시지 옆 '할 일로'를 누르면 바로 할 일 제안이 됩니다."),
+    return [pageHead("메시지", "전체 메시지는 프로젝트 멤버 모두가, 팀별 메시지는 그 팀과 PM이, 개인 메시지는 두 사람만 봅니다. 내 글 옆 ✓는 보냄, ✓✓는 읽음입니다."),
       h("div", { class: "chat-split" + (S.chat.list === false ? " open" : "") }, left, right)];
   }
 
@@ -2505,6 +2565,10 @@ button.row:hover { background: var(--fill-2); }
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.6.0", title: "메시지 세 범주와 읽음 표시", items: [
+      ["전체·팀별·개인 메시지", "메시지를 프로젝트 전체, 프로젝트 팀별(기획·디자인·촬영·편집), 개인 세 범주로 나눴습니다. 팀별 메시지는 그 팀과 PM만 봅니다.", () => go("messages")],
+      ["읽음 체크", "내 글 옆에 ✓ 보냄, ✓✓ 읽음이 뜹니다. 여럿이 있는 대화방은 몇 명이 읽었는지 보이고, 올려 두면 누가 읽었는지 나옵니다.", () => go("messages")],
+      ["메뉴가 잘리지 않게", "창이 낮거나 크게 확대해도 왼쪽 메뉴의 설정 등이 사라지지 않습니다.", null]] },
     { v: "0.5.1", title: "큰 화면에 맞게", items: [
       ["창 크기에 맞춰 확대", "큰 모니터에서 글자와 화면이 작게 몰려 보이던 것을 고쳤습니다. 창 너비에 맞춰 자동으로 키우고, 본문이 화면 전체를 씁니다.", null],
       ["화면 크기 직접 고르기", "설정 → 화면 → 크기에서 자동, 100%, 115%, 130%, 150% 중에 고를 수 있습니다.", () => go("settings")]] },

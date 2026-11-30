@@ -140,6 +140,8 @@ style = rep(style, "/* ---- 날짜 선택기 ---- */", """/* ---- 앱: 프로젝
 .bubble .txt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.45; }
 .bubble .meta { display: flex; gap: 10px; justify-content: flex-end; font-size: 11.5px; opacity: 0.72; }
 .bubble .meta .linkish { font-size: 11.5px; color: inherit; font-weight: 500; text-decoration: underline; }
+.bubble .meta .rcpt { font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; cursor: default; }
+.bubble .meta .rcpt:not(.read) { opacity: 0.75; }
 .bubble-row:not(:hover):not(:focus-within) .meta .linkish { opacity: 0; }
 @media (hover: none) { .bubble-row .meta .linkish { opacity: 1 !important; } }
 .show-narrow { display: none; }
