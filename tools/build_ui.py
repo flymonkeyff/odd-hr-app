@@ -417,8 +417,8 @@ script = rep(script, '''  const PROJECTS = ["양천경찰서 영상", "장기실
     (APP ? APP.projects : []).forEach((p) => { PROJECTS.push(p.name); if (p.deadline) PROJECT_DEADLINES[p.name] = [p.deadline, p.deadline_label || "마감"]; });
   }
   syncProjects();''')
-script = rep(script, '''    ["home", "홈"], ["tasks", "작업"], ["todo", "할 일"], ["goals", "목표"], ["meetings", "미팅"], ["agents", "에이전트"]''',
-             '''    ["home", "홈"], ["tasks", "작업"], ["todo", "할 일"], ["messages", "메시지"], ["drive", "드라이브"], ["meetings", "미팅"], ["goals", "목표"], ["forms", "양식"], ["team", "팀원"], ["agents", "에이전트"], ["settings", "설정"]''')
+script = rep(script, '''    ["home", "오늘"], ["todo", "업무"], ["tasks", "받은 제안"], ["meetings", "회의"], ["goals", "목표"], ["agents", "에이전트"]''',
+             '''    ["home", "오늘"], ["todo", "업무"], ["tasks", "받은 제안"], ["messages", "메시지"], ["team", "팀"], ["meetings", "회의"], ["drive", "자료"], ["forms", "양식"], ["goals", "목표"], ["agents", "에이전트"], ["settings", "설정"]''')
 script = rep(script, "    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, agents: viewAgents }[S.view] || viewHome;",
              "    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;")
 # 새로 만드는 폼은 지금 고른 프로젝트를 기본으로
@@ -551,7 +551,7 @@ NEW_VIEWS = r'''
       flashEl("team"));
 
     const cards = h("div", { class: "team-grid" }, members.map((m) => memberCard(m, proj, pm, tasks, members)));
-    return [pageHead("팀원", pm ? "누가 무슨 단계에 있는지 보고, 단계를 확인하고, 역할과 코드를 관리합니다. 관리 기능은 PM에게만 보입니다." : "팀원이 지금 무슨 단계에 있는지 봅니다. 내 카드에서 내 단계를 바꾸면 PM이 확인합니다."), tabs, head, cards];
+    return [pageHead("팀", pm ? "누가 무슨 단계에 있는지 보고, 단계를 확인하고, 역할과 코드를 관리합니다. 관리 기능은 PM에게만 보입니다." : "팀원이 지금 무슨 단계에 있는지 봅니다. 내 카드에서 내 단계를 바꾸면 PM이 확인합니다."), tabs, head, axBox(proj, pm), cards];
   }
 
   function memberCard(m, proj, pm, tasks, members) {
@@ -845,7 +845,8 @@ NEW_VIEWS = r'''
         h("div", { class: "actions wide" }, h("button", { class: "btn primary", type: "submit", text: "저장" }), checkNowBtn())));
   }
 '''
-script = rep(script, "  // ---------- 렌더 ----------", NEW_VIEWS + "\n  // ---------- 렌더 ----------")
+AX_JS = (ROOT / "tools" / "ui-ax.js").read_text(encoding="utf-8")   # 0.7.0 팀 도구, ODD AI, 반복 규칙 (앱 전용)
+script = rep(script, "  // ---------- 렌더 ----------", NEW_VIEWS + "\n" + AX_JS + "\n  // ---------- 렌더 ----------")
 
 # checkbox checked 속성은 h()가 setAttribute로 넣으므로 값이 false면 빠진다 (그대로 둠)
 

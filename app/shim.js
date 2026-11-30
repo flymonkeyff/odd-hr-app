@@ -67,6 +67,7 @@
     if (/User already registered/i.test(msg)) return "이미 있는 계정입니다. 로그인을 누르세요.";
     if (/Password should be/i.test(msg)) return "비밀번호는 6자 이상이어야 합니다.";
     if (/delete_project/i.test(msg) && /Could not find|does not exist|schema cache/i.test(msg)) return "팀 서버에 '프로젝트 삭제'가 아직 없습니다. 서버 업데이트(update-0.6.0.sql)를 한 번 실행해야 합니다.";
+    if (/(assistant_|rule_|ax_|run_due_rules)/i.test(msg) && /Could not find|does not exist|schema cache/i.test(msg)) return "팀 서버에 0.7.0 업데이트가 아직 없습니다. PM이 서버 업데이트(update-0.7.0.sql)를 한 번 실행해야 ODD AI와 팀 도구를 쓸 수 있습니다.";
     if (/docs_collection_check|Bucket not found/i.test(msg)) return "팀 서버가 예전 버전입니다. PM이 서버 업데이트를 한 번 실행해야 합니다 (설치 안내의 '서버 업데이트').";
     if (/maximum allowed size|Payload too large|too large/i.test(msg)) return "50MB가 넘는 파일은 올릴 수 없습니다. 구글 드라이브 등에 올리고 링크로 등록하세요.";
     if (/already been registered|already registered/i.test(msg)) return "이미 쓰는 이메일입니다.";
@@ -95,7 +96,7 @@
     // 서버가 0.6.0 업데이트(팀별 대화방, 읽음 표시)를 했는지 한 번 확인
     if (App.features === undefined && App.projects.length) {
       const { error } = await sb.rpc("my_role", { p: App.projects[0].id });
-      App.features = { teams: !error };
+      App.features = { teams: !error, ax: "ax" in App.projects[0] };
     }
     const pmProjects = App.projects.filter((p) => isPM(p.id));
     App.codes = {};
@@ -119,6 +120,22 @@
   App.newCode = async (pid) => { const c = await rpc("new_project_code", { p_project: pid }); App.codes[pid] = c; App.emit(); return c; };
   App.closeCode = async (pid) => { await rpc("close_project_code", { p_project: pid }); delete App.codes[pid]; App.emit(); };
   App.removeMember = async (pid, uid) => { await rpc("remove_member", { p_project: pid, p_user: uid }); await loadProjects(); App.emit(); };
+  // 0.7.0 AX: 팀 도구, ODD AI 대화·카드·규칙. 모든 판단(수신자, 권한, 실행)은 서버 함수가 한다
+  App.ax = {
+    apply: async (pid, ax) => { const r = await rpc("ax_apply", { p_project: pid, p_ax: ax }); await loadProjects(); App.emit(); return r; },
+    turn: (pid, conv, cid, text, screen, refs) => rpc("assistant_turn", { p_project: pid, p_conversation: conv, p_client_id: cid, p_text: text, p_screen: screen || null, p_refs: refs || [] }),
+    handoff: (pid, date, toRole) => rpc("ax_handoff_status", { p_project: pid, p_date: date || null, p_to_role: toRole || null }),
+    propose: (pid, turn, task, role, text, due) => rpc("assistant_propose", { p_project: pid, p_turn: turn || null, p_task: task || null, p_role: role, p_text: text, p_due: due || null }),
+    revise: (id, text, due) => rpc("assistant_revise", { p_proposal: id, p_text: text, p_due: due || null }),
+    confirm: (id, hash) => rpc("assistant_confirm", { p_proposal: id, p_hash: hash }),
+    cancel: (id) => rpc("assistant_cancel", { p_proposal: id }),
+    execution: (id) => rpc("assistant_execution", { p_id: id }),
+    ruleDraft: (pid, turn, spec) => rpc("rule_draft", { p_project: pid, p_turn: turn, p_spec: spec }),
+    ruleActivate: (id, rev) => rpc("rule_activate", { p_rule: id, p_revision: rev }),
+    rulePause: (id) => rpc("rule_pause", { p_rule: id }),
+    runDue: (pid) => rpc("run_due_rules", { p_project: pid }),
+    rules: async (pid) => { const { data, error } = await sb.from("rules").select("*").eq("project_id", pid).order("created_at"); if (error) throw asErr(error); return data || []; }
+  };
   App.transferMember = async (pid, from, to) => { await rpc("transfer_member", { p_project: pid, p_from: from, p_to: to }); await loadProjects(); App.emit(); };
   App.updateMember = async (pid, uid, patch) => {
     const { data, error } = await sb.from("members").update(patch).eq("project_id", pid).eq("user_id", uid).select();
@@ -582,7 +599,7 @@
     kids.flat().forEach((c) => c != null && c !== false && e.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
     return e;
   };
-  const LOGO = '<svg viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg>';
+  const LOGO = App.logo = '<svg viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg>';
   function frame(title, sub, ...body) {
     gate.textContent = "";
     const logo = el("div", { class: "gate-logo" }); logo.innerHTML = LOGO + '<span>HR</span>';

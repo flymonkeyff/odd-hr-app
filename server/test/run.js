@@ -14,6 +14,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  O', m); } else { fail++; 
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
     grant usage on schema auth to authenticated, anon; grant execute on all functions in schema auth to authenticated, anon;
     grant usage on schema public to authenticated, anon;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;  -- Supabase와 같게
   `);
   await db.exec(SQL);
   await db.exec(SQL); // 두 번 실행해도 안전한지
@@ -162,6 +163,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  O', m); } else { fail++; 
   await as(DES, true, () => tryq(`update docs set data='{"ch":{}}' where id=$1`, [rid(P, EDIT)]));
   ok((await q(`select data->'ch'->>'all' a from docs where id=$1`, [rid(P, EDIT)])).rows[0].a === '2026-11-30T10:00:00Z', '남의 읽음 기록은 고칠 수 없다');
   ok(await as(EDIT, true, () => tryq(`update docs set data='{"ch":{"all":"2026-11-30T11:00:00Z"}}' where id=$1`, [rid(P, EDIT)])) === null, '내 읽음 기록은 고친다');
+
+  await require('./ax.js')({ db, as, q, tryq, ok });
 
   console.log(`\n${pass}개 통과, ${fail}개 실패`);
   process.exit(fail ? 1 : 0);
