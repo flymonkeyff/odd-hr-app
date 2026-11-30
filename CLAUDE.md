@@ -7,7 +7,11 @@
 - 사용자: 준희, 동아방송예술대 뉴미디어콘텐츠과, 팀플·크랙비디오필름 PM. 팀 역할은 기획·디자인·촬영·편집·PM.
 - 작업 방식 지시: **"생각(설계·판단)은 Claude(Opus)가, 단순 행동(기계적 수정·시험 실행·탐색)은 Sonnet이 한다."** → 서브에이전트를 쓸 때 단순 작업은 `model: sonnet`으로 맡긴다. 같은 파일을 여러 에이전트가 동시에 고치지 않게 순서대로 맡긴다.
 
-## 지금 해야 할 일: 0.7.0
+## 0.7.0 진행 상황 (2026-12-01)
+- 브랜치 `feat/0.7.0-ax-platform`에 서버(`server/update-0.7.0.sql`)·화면(`tools/ui-ax.js` 등)·시험·문서(`docs/0.7.0-설계-검수.md`, `docs/0.7.0-대화-DB-대조표.md`)까지 구현하고 시험 통과. **운영 Supabase 적용, main 병합, 배포는 아직** (사용자 확인 필요).
+- ODD AI·팀 도구 화면 코드는 `tools/ui-ax.js`(앱 전용, build_ui.py가 desk.js에 넣음).
+
+## 0.7.0 원래 지시 (참고)
 - 지시서 전문: `docs/지시서-0.7.0-AX-협업-플랫폼.md` (반드시 먼저 읽기)
 - 사용자 결정 (확정):
   1. **언어 모델 없이 먼저** 만든다. ODD AI는 규칙 기반 의도 해석 + 읽기 도구 + 실행 카드로 동작하고, 모델 호출부는 나중에 교체할 수 있는 인터페이스 하나로 둔다. (모델 키를 클라이언트에 두지 않는다)
@@ -34,13 +38,13 @@
 - `app/shim.js`: 화면↔Supabase 어댑터 (S.db.collection(...).doc().set/update/add, 프로젝트·멤버·드라이브·내보내기·삭제).
 - `main.js`/`preload.js`: 창, 트레이, 자동 확대(창 크기 기준), 저장 창, 자동 업데이트(`updater.js`, SHA-256 검증).
 - `agent/`: PM PC의 카톡 점검 에이전트(Python).
-- 서버: `server/setup.sql`(전체), `server/update-0.6.0.sql`(마지막으로 운영 서버에 실행한 업데이트).
+- 서버: `server/setup.sql`(전체), `server/update-0.6.0.sql`(마지막으로 운영 서버에 실행한 업데이트), `server/update-0.7.0.sql`(아직 운영 미적용).
 - Supabase 프로젝트 ref: `hpckcoylspoxjgnmsyzl`. 운영 서버에는 0.6.0까지 적용됨(2026-11-30).
 
 ## 빌드·시험
 - `npm install` 후
 - `npm run ui` (화면 빌드), `npm run web` (웹 앱 빌드)
-- `npm run test:server` (서버 권한 시험, pglite, 89개), `npm run test:e2e` (Playwright 앱 흐름, 132개), `npm run test:updater`
+- `npm run test:server` (서버 권한 시험, pglite, 170개), `npm run test:e2e` (Playwright 앱 흐름, 175개. 먼저 `npm run vendor`, CI처럼 AGENT_DIR 필요), `npm run test:updater`
 - 기능을 바꾸면 시험을 함께 추가하고 둘 다 통과시킨 뒤 커밋한다. 시험용 서버(test/fake-supabase.js)에는 실시간 전달이 없어 새로 열어 확인한다.
 
 ## 배포
