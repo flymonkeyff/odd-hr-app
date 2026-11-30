@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("oddhr", {
   agent: (args) => ipcRenderer.invoke("oddhr:agent", args),
   setLoginItem: (on) => ipcRenderer.invoke("oddhr:set-login", on),
   setTheme: (t) => ipcRenderer.send("oddhr:set-theme", t),
+  scale: (v) => ipcRenderer.invoke("oddhr:scale", v),
   notify: (title, body) => ipcRenderer.invoke("oddhr:notify", { title, body }),
   onCheckNow: (fn) => ipcRenderer.on("oddhr:check-now", () => fn()),
   oauth: (url, back) => ipcRenderer.invoke("oddhr:oauth", { url, back }),

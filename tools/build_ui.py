@@ -618,6 +618,14 @@ NEW_VIEWS = r'''
           (APP ? APP.presets : []).map(([n, c]) => h("button", { class: "swatch", type: "button", title: n, "aria-label": n, "aria-pressed": String(P.accent.toUpperCase() === c.toUpperCase()), style: `background:${c}`, onclick: () => APP.setPrefs({ accent: c }) })),
           h("input", { class: "colorpick", type: "color", value: P.accent, "aria-label": "키 컬러 직접 고르기", oninput: (e) => { $("hexin").value = e.target.value.toUpperCase(); document.documentElement.style.setProperty("--blue", e.target.value); }, onchange: (e) => APP.setPrefs({ accent: e.target.value.toUpperCase() }) }),
           hex),
+        window.oddhr && window.oddhr.scale ? h("div", { class: "lab2", text: "크기" }) : null,
+        window.oddhr && window.oddhr.scale ? (() => {
+          const sel = h("select", { "aria-label": "화면 크기", onchange: (e) => window.oddhr.scale(e.target.value).then((r) => { hint.textContent = r.scale === "auto" ? `창 크기에 맞춰 ${Math.round(r.zoom * 100)}%로 보입니다` : ""; }) },
+            [["auto", "자동 (창 크기에 맞춤)"], ["1", "100%"], ["1.15", "115%"], ["1.3", "130%"], ["1.5", "150%"]].map(([v, t]) => h("option", { value: v, text: t })));
+          const hint = h("span", { class: "msg", style: "color:var(--muted);margin-left:10px" });
+          window.oddhr.scale().then((r) => { sel.value = r.scale; if (r.scale === "auto") hint.textContent = `창 크기에 맞춰 ${Math.round(r.zoom * 100)}%로 보입니다`; }).catch(() => {});
+          return h("div", { style: "display:flex;align-items:center;flex-wrap:wrap;gap:6px" }, sel, hint);
+        })() : null,
         h("div", { class: "lab2", text: "미리 보기" }),
         h("div", { class: "preview" }, h("button", { class: "btn primary", type: "button", text: "주 버튼" }), h("button", { class: "btn", type: "button", text: "보조 버튼" }), h("span", { class: "check 완료", "aria-hidden": "true" }), h("span", { class: "step now", text: "지금 단계" }), h("a", { href: "#settings", text: "링크" }), h("span", { class: "pill info", text: "태그" }))));
 

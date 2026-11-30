@@ -440,6 +440,14 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await shot(ph, "14-iphone-messages");
   ok((await ph.textContent("#main")).includes("프로젝트 대화방"), "아이폰에서 메시지 목록이 열린다");
 
+  console.log("큰 화면");
+  await pm.setViewportSize({ width: 1776, height: 966 });   // 2560px 창을 자동 145%로 본 것과 같은 크기
+  await pm.goto(pm.url().split("#")[0] + "#tasks"); await pm.waitForTimeout(400);
+  const mw = await pm.evaluate(() => document.querySelector("main").getBoundingClientRect().width);
+  ok(mw > 1450, `큰 창에서는 본문이 화면을 채운다 (${Math.round(mw)}px)`);
+  await shot(pm, "25-wide-tasks");
+  await pm.setViewportSize({ width: 1360, height: 900 });
+
   console.log("프로젝트 끝내기 (작업 과정 zip 저장)");
   await pm.goto(pm.url().split("#")[0] + "#settings"); await pm.waitForTimeout(400);
   ok((await pm.textContent("#main")).includes("프로젝트 끝내기"), "PM 설정에 '프로젝트 끝내기'가 있다");

@@ -2214,6 +2214,9 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.5.1", title: "큰 화면에 맞게", items: [
+      ["창 크기에 맞춰 확대", "큰 모니터에서 글자와 화면이 작게 몰려 보이던 것을 고쳤습니다. 창 너비에 맞춰 자동으로 키우고, 본문이 화면 전체를 씁니다.", null],
+      ["화면 크기 직접 고르기", "설정 → 화면 → 크기에서 자동, 100%, 115%, 130%, 150% 중에 고를 수 있습니다.", () => go("settings")]] },
     { v: "0.5.0", title: "프로젝트 삭제", items: [
       ["프로젝트 삭제 (PM)", "설정 → 프로젝트 끝내기·삭제 → 삭제. 먼저 작업 과정을 zip으로 저장할지 묻고, 프로젝트 이름을 똑같이 넣어야 지워집니다. 기록·드라이브 파일·팀원이 서버에서 모두 지워지고 되돌릴 수 없습니다.", () => go("settings")],
       ["끝내기와 삭제의 차이", "끝내기는 목록에서만 빼고 기록을 남겨 다시 열 수 있습니다. 삭제는 서버에서 완전히 지웁니다.", null]] },
@@ -2411,6 +2414,14 @@
           (APP ? APP.presets : []).map(([n, c]) => h("button", { class: "swatch", type: "button", title: n, "aria-label": n, "aria-pressed": String(P.accent.toUpperCase() === c.toUpperCase()), style: `background:${c}`, onclick: () => APP.setPrefs({ accent: c }) })),
           h("input", { class: "colorpick", type: "color", value: P.accent, "aria-label": "키 컬러 직접 고르기", oninput: (e) => { $("hexin").value = e.target.value.toUpperCase(); document.documentElement.style.setProperty("--blue", e.target.value); }, onchange: (e) => APP.setPrefs({ accent: e.target.value.toUpperCase() }) }),
           hex),
+        window.oddhr && window.oddhr.scale ? h("div", { class: "lab2", text: "크기" }) : null,
+        window.oddhr && window.oddhr.scale ? (() => {
+          const sel = h("select", { "aria-label": "화면 크기", onchange: (e) => window.oddhr.scale(e.target.value).then((r) => { hint.textContent = r.scale === "auto" ? `창 크기에 맞춰 ${Math.round(r.zoom * 100)}%로 보입니다` : ""; }) },
+            [["auto", "자동 (창 크기에 맞춤)"], ["1", "100%"], ["1.15", "115%"], ["1.3", "130%"], ["1.5", "150%"]].map(([v, t]) => h("option", { value: v, text: t })));
+          const hint = h("span", { class: "msg", style: "color:var(--muted);margin-left:10px" });
+          window.oddhr.scale().then((r) => { sel.value = r.scale; if (r.scale === "auto") hint.textContent = `창 크기에 맞춰 ${Math.round(r.zoom * 100)}%로 보입니다`; }).catch(() => {});
+          return h("div", { style: "display:flex;align-items:center;flex-wrap:wrap;gap:6px" }, sel, hint);
+        })() : null,
         h("div", { class: "lab2", text: "미리 보기" }),
         h("div", { class: "preview" }, h("button", { class: "btn primary", type: "button", text: "주 버튼" }), h("button", { class: "btn", type: "button", text: "보조 버튼" }), h("span", { class: "check 완료", "aria-hidden": "true" }), h("span", { class: "step now", text: "지금 단계" }), h("a", { href: "#settings", text: "링크" }), h("span", { class: "pill info", text: "태그" }))));
 

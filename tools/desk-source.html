@@ -71,7 +71,7 @@ nav.side {
 
 main {
   padding-block: 40px 64px; padding-left: 44px; padding-right: max(44px, env(safe-area-inset-right, 0px));
-  min-width: 0; display: grid; gap: 24px; align-content: start; max-width: 1200px;
+  min-width: 0; display: grid; gap: 24px; align-content: start; max-width: 1760px; width: 100%; box-sizing: border-box;
 }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px 20px; padding-bottom: 4px; }
 .pagehead h1 { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
@@ -2505,6 +2505,9 @@ button.row:hover { background: var(--fill-2); }
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.5.1", title: "큰 화면에 맞게", items: [
+      ["창 크기에 맞춰 확대", "큰 모니터에서 글자와 화면이 작게 몰려 보이던 것을 고쳤습니다. 창 너비에 맞춰 자동으로 키우고, 본문이 화면 전체를 씁니다.", null],
+      ["화면 크기 직접 고르기", "설정 → 화면 → 크기에서 자동, 100%, 115%, 130%, 150% 중에 고를 수 있습니다.", () => go("settings")]] },
     { v: "0.5.0", title: "프로젝트 삭제", items: [
       ["프로젝트 삭제 (PM)", "설정 → 프로젝트 끝내기·삭제 → 삭제. 먼저 작업 과정을 zip으로 저장할지 묻고, 프로젝트 이름을 똑같이 넣어야 지워집니다. 기록·드라이브 파일·팀원이 서버에서 모두 지워지고 되돌릴 수 없습니다.", () => go("settings")],
       ["끝내기와 삭제의 차이", "끝내기는 목록에서만 빼고 기록을 남겨 다시 열 수 있습니다. 삭제는 서버에서 완전히 지웁니다.", null]] },

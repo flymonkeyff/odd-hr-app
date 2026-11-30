@@ -31,6 +31,20 @@ function serverConfig() {
   return { url: pick("url"), anonKey: pick("anonKey"), webUrl: String(bundled.webUrl || "").trim() };
 }
 
+// ---------------------------------------------------------------- 화면 크기
+// 큰 모니터에서 글자와 요소가 작게 몰려 보이지 않게, 창 너비에 맞춰 확대한다 (설정에서 직접 고를 수도 있음)
+const uiCfgPath = () => path.join(app.getPath("userData"), "ui.json");
+const SCALES = ["auto", "1", "1.15", "1.3", "1.5"];
+let uiScale = (readJson(uiCfgPath()) || {}).scale || "auto";
+if (!SCALES.includes(String(uiScale))) uiScale = "auto";
+function autoZoom(width) { return Math.min(1.6, Math.max(1, Math.round((width / 1760) * 20) / 20)); }
+function applyZoom() {
+  if (!win || win.isDestroyed()) return;
+  const [w] = win.getContentSize();
+  const z = uiScale === "auto" ? autoZoom(w) : Number(uiScale);
+  if (Math.abs(win.webContents.getZoomFactor() - z) > 0.001) win.webContents.setZoomFactor(z);
+}
+
 // ---------------------------------------------------------------- 카톡 에이전트
 function agentCommand() {
   if (process.env.ODDHR_AGENT_CMD) {                       // 개발용: "python -m kakaotalk_mcp.oddhr_agent"
@@ -79,6 +93,10 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, "app", "index.html"));
+  let zt = null;
+  const zoomSoon = () => { clearTimeout(zt); zt = setTimeout(applyZoom, 120); };
+  win.on("resize", zoomSoon); win.on("maximize", zoomSoon); win.on("unmaximize", zoomSoon); win.on("enter-full-screen", zoomSoon); win.on("leave-full-screen", zoomSoon);
+  win.webContents.on("did-finish-load", applyZoom);
   // 바깥 링크는 기본 브라우저로, 앱 안에서는 다른 페이지로 못 넘어가게
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file://")) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
@@ -159,6 +177,14 @@ ipcMain.handle("oddhr:open-folder", async (e, dir) => {
   if (!p.startsWith(app.getPath("home"))) return false;
   fs.mkdirSync(p, { recursive: true });
   return (await shell.openPath(p)) === "";
+});
+ipcMain.handle("oddhr:scale", (e, v) => {
+  if (v !== undefined && SCALES.includes(String(v))) {
+    uiScale = String(v);
+    try { fs.writeFileSync(uiCfgPath(), JSON.stringify({ scale: uiScale })); } catch (err) {}
+    applyZoom();
+  }
+  return { scale: uiScale, zoom: win && !win.isDestroyed() ? win.webContents.getZoomFactor() : 1 };
 });
 ipcMain.on("oddhr:set-theme", (e, t) => { nativeTheme.themeSource = ["light", "dark"].includes(t) ? t : "system"; });
 ipcMain.handle("oddhr:notify", (e, { title, body }) => { if (Notification.isSupported()) new Notification({ title: String(title || "ODD HR").slice(0, 80), body: String(body || "").slice(0, 240) }).show(); });
