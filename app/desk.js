@@ -2405,6 +2405,12 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.4", title: "ODD AX", items: [
+      ["이름이 ODD AX로", "ODD HR이 ODD AX가 됐습니다. 기록과 설정은 그대로 이어집니다.", null],
+      ["사이드바 접기", "왼쪽 위 버튼으로 사이드바를 숨기거나 다시 열 수 있습니다.", null],
+      ["과업 상태 색", "시작 전 과업은 위험(빨강) · 보통(노랑) · 여유(초록)로, 끝난 과업은 처리완료(검정)로 보입니다. 진행 중인 과업은 카드 안에서 바로 진행률을 고칩니다.", () => go("home")],
+      ["목표 → 과업 → 진행률", "ODD AI에게 \"목표: 캠페인 영상 납품\"이라고 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 목표 진행률을 %로 보여 줍니다.", () => go("goals")],
+      ["첫 실행 인트로", "처음 프로젝트를 만들 때 질문에 답하며 프로젝트·역할·관리자 수·기능을 고르고 '확인하고 시작하기'로 시작합니다.", null]] },
     { v: "0.7.3", title: "업무 화면 리디자인", items: [
       ["워크스페이스", "탐색과 업무 카드를 유리 재질로 정리하고 현재 메뉴와 판단 요청을 강조했습니다.", () => go("home")],
       ["인계 자료", "업무 상세에서 필수 자료의 도착 수와 누락 항목을 확인할 수 있습니다.", () => go("todo")]] },
@@ -3033,7 +3039,7 @@
   const say = (text, card) => { AI.log.push({ who: "ai", text, card: card || null, at: Date.now() }); };
   function resetAI(why) {
     AI.log.forEach((e) => { if (e.card) e.card.dead = true; });
-    AI.pid = APP.currentProject; AI.conv = `c${rid()}`; AI.lastTask = AI.lastMissing = AI.lastRole = AI.reqDue = null; AI.draft = "";
+    AI.pid = APP.currentProject; AI.conv = `c${rid()}`; AI.lastTask = AI.lastMissing = AI.lastRole = AI.reqDue = null; AI.draft = ""; AI.goal = null;
     if (why) AI.log.push({ who: "sys", text: why });
   }
   function openAI(prefill, taskId) {
@@ -3080,6 +3086,18 @@
   async function handleTurn(turn, text) {
     const it = turn.intent;
     if (turn.duplicate) { say("이 말은 이미 처리했어요. 한 번 더 보내지는 않았어요."); return; }
+    // 목표: "목표: 캠페인 영상 납품" → 완수까지의 과업을 묻고, 답을 과업 목록으로 정리해 확인받는다
+    if (AI.goal && AI.goal.stage === "steps" && ["free", "read_tasks", "edit_draft"].includes(it)) {
+      const steps = String(text).split(/\s*(?:,|，|→|->|\/|그리고|다음에|그 다음|\n|·)\s*/).map((x) => x.replace(/^\d+[.)]\s*/, "").trim()).filter((x) => x.length >= 1).slice(0, 12);
+      if (steps.length < 2) { say("과업을 두 개 이상 순서대로 알려 주세요. 예: 기획, 촬영, 편집, 납품"); return; }
+      AI.goal = { stage: "confirm", title: AI.goal.title, steps };
+      say(`'${AI.goal.title}'을(를) 이렇게 ${steps.length}개 과업으로 나눌게요. 맞으면 아래 버튼을 눌러 주세요.`, { type: "goal", title: AI.goal.title, steps }); return;
+    }
+    const gm = String(text).match(/^\s*목표\s*[:：]?\s*(.+)$/) || String(text).match(/^(.+?)(?:을|를)?\s*목표로\s*(?:세워|잡아|정해|할게|하자|해)/);
+    if (gm && !["stop_rule", "delegate_rule", "send_request"].includes(it)) {
+      AI.goal = { stage: "steps", title: gm[1].replace(/(?:으로|로)?\s*(?:세워|잡아|정해)\s*줘?\.?$/, "").trim().slice(0, 60) };
+      say(`좋아요, 목표는 '${AI.goal.title}'이에요. 이 목표를 완료하려면 어떤 일을 어떤 순서로 해야 하나요? 쉼표로 이어서 말씀해 주세요. (예: 기획, 촬영, 편집, 납품)`); return;
+    }
     if (it === "read_missing") return readMissing(text);
     if (it === "conditional_once") { await readMissing(text, true); say("이번 건만 지금 확인해 봤어요. 앞으로도 계속 챙겨 드릴까요? 그렇다면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 말씀해 주세요. 반복 규칙은 아직 안 만들었어요."); return; }
     if (it === "send_request") return proposeSend(turn, text);
@@ -3168,6 +3186,12 @@
       (c.st.tasks || []).map((t) => h("div", { class: "ai-ho" }, h("button", { class: "t linklike", type: "button", text: `${t.title} (${md(t.due)} · ${t.stage})`, onclick: () => openTask(t.id) }),
         h("div", { class: "m" }, t.items.map((i) => h("span", { class: "pill " + (i.received ? "ok" : "warn"), text: `${i.name} ${i.received ? "업로드됨" : "수신 기록 없음"}` })),
           h("span", { class: "pill", text: `보완 요청 ${(t.requests || {}).count || 0}회` }), h("span", { class: "pill", text: t.accepted ? `${t.accepted["상태"]}` : "인수 전" })))), dead);
+    if (c.type === "goal") return h("div", { class: "ai-card" },
+      h("ol", { style: "margin:0;padding-left:20px" }, c.steps.map((x) => h("li", { text: x }))),
+      c.made ? h("div", { class: "msg ok", text: "목표와 과업을 만들었어요. 목표 화면에서 진행률을 볼 수 있어요." }) : null, c.err ? h("div", { class: "msg err", text: c.err }) : null, c.dead ? h("div", { class: "msg err", text: "프로젝트가 바뀌어서 이 카드는 이제 못 써요." }) : null,
+      !c.made && !c.dead ? h("div", { class: "actions" },
+        h("button", { class: "btn small primary", type: "button", text: "이 과업으로 목표 만들기", onclick: async () => { try { await makeGoal(c.title, c.steps); c.made = true; AI.goal = null; } catch (x) { c.err = errText(x); } renderAI(); } }),
+        h("button", { class: "btn small", type: "button", text: "다시 말하기", onclick: () => { AI.goal = { stage: "steps", title: c.title }; c.dead = true; say("다시 순서대로 말씀해 주세요."); renderAI(true); } })) : h("div", { class: "actions" }, c.made ? h("button", { class: "btn small", type: "button", text: "목표 화면 열기", onclick: () => { closeAI(); go("goals"); } }) : null));
     if (c.type === "copy") return h("div", { class: "ai-card" }, h("div", { class: "quote", text: c.data.text }),
       h("div", { class: "m", text: `받을 사람: ${(c.data.recipients || []).map((x) => x.name).join(", ") || "-"} · 발송 0건` }),
       h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "문안 복사", onclick: async (ev) => { try { await navigator.clipboard.writeText(c.data.text); ev.target.textContent = "복사했습니다"; } catch (x) { ev.target.textContent = "길게 눌러 복사하세요"; } } })));
@@ -3267,6 +3291,38 @@
     S.chat.list = false;
   }
 
+  // ---------------------------------------------------------------- 목표와 진행률
+  // 목표 하나에 과업 여러 개 (과업은 tasks에 '목표 id'와 '목표 순서'로 묶인다). 진행률 = 과업 진행률의 평균
+  async function makeGoal(title, steps) {
+    const pn = APP.projectName(AI.pid), gid = `g${rid()}`, ids = steps.map(() => `t${rid()}`);
+    for (let i = 0; i < steps.length; i++)
+      await S.db.collection("tasks").doc(ids[i]).set({ "할 일": steps[i], "상태": "대기", "프로젝트": pn, "담당 역할": "미정", "출처": "목표", "작성": "사람 작성", "목표 id": gid, "목표 순서": i + 1, "긴급도": "보통" });
+    // 목표 화면의 기존 '연결 과업' 평균 계산과 같은 방식으로 묶는다 (진행률 확인 질문에서도 빠진다)
+    await S.db.collection("goals").doc(gid).set({ "목표": title, "프로젝트": pn, "상태": "진행 중", "진행률": 0, "연결 과업": ids, "만든 곳": "ODD AI" });
+  }
+  const taskPct = (r) => { const st = statusOf(r); return st === "완료" ? 100 : st === "진행" || st === "검토 요청" || st === "막힘" ? Math.max(0, Math.min(100, Number(r["작업 진척"]) || 0)) : 0; };
+  const fmtPct = (v) => `${Math.round(v * 10) / 10}%`;
+  function goalProgressBox() {
+    if (!APP) return null;
+    const linked = (g) => S.data.tasks.filter((r) => r["목표 id"] === g.url || (Array.isArray(g["연결 과업"]) && g["연결 과업"].includes(r.url)));
+    const goals = S.data.goals.filter((g) => linked(g).length);
+    if (!goals.length) return h("section", { class: "box", "aria-label": "목표 진행률" }, h("h2", {}, "목표 진행률"),
+      h("p", { class: "sub", text: "ODD AI에게 \"목표: 캠페인 영상 납품\"처럼 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 진행률을 %로 보여 드려요." }),
+      h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "ODD AI로 목표 세우기", onclick: () => openAI("목표: ") })));
+    return h("section", { class: "box", "aria-label": "목표 진행률" }, h("h2", {}, "목표 진행률", h("span", { class: "n", text: `${goals.length}개` })),
+      goals.map((g) => {
+        const ts = linked(g).sort((a, b) => (a["목표 순서"] || 0) - (b["목표 순서"] || 0));
+        const pct = ts.reduce((n, r) => n + taskPct(r), 0) / ts.length, done = ts.filter((r) => statusOf(r) === "완료").length;
+        const next = ts.find((r) => statusOf(r) !== "완료");
+        return h("div", { class: "goal-prog" },
+          h("div", { class: "goal-head" }, h("strong", { text: g["목표"] || "(목표)" }), h("span", { class: "goal-pct", text: fmtPct(pct) })),
+          h("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": `${g["목표"]} 진행률` }, h("span", { style: `width:${pct}%` })),
+          h("div", { class: "m", text: `${ts.length}개 과업 중 ${done}개 완료${next ? ` · 다음 행동: ${next["할 일"]} ${statusOf(next) === "대기" ? "시작하기" : "이어서 하기"}` : " · 모두 끝났어요"}` }),
+          h("div", { class: "rows" }, ts.map((r) => h("button", { class: "row", type: "button", onclick: () => openTask(r.url) },
+            h("span", { class: "pill" + (statusOf(r) === "완료" ? " ok" : ""), text: fmtPct(taskPct(r)) }), h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: statusOf(r) })), h("span")))));
+      }));
+  }
+
   // 작업 실행기: 앱이 열려 있으면 1분마다 서버의 run_due_rules를 부른다 (보낼지, 몇 번인지는 서버가 정한다)
   let runTimer = null;
   function startRunner() {
@@ -3329,7 +3385,7 @@
     if (S.view === "tasks" && S.flash.pc) main.appendChild(flashEl("pc"));
     if (APP && APP.projects.length > 1) main.appendChild(h("div", { class: "mproj" }, h("span", { text: "기본 프로젝트" }), h("select", { "aria-label": "기본 프로젝트", onchange: (e) => APP.setCurrentProject(APP.projectId(e.target.value)) }, projSel(curProjName()))));
     if (S.mode === "example") main.appendChild(h("div", { class: "notice" }, "지금은 예시 데이터를 보여 주고 있습니다. 여기서 누른 버튼은 저장되지 않습니다. ", S.note ? S.note : ""));
-    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
+    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: () => { const v = [viewGoals()].flat(); return [v[0], goalProgressBox(), ...v.slice(1)]; }, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
     [v()].flat(Infinity).forEach((n) => n && main.appendChild(n));
     for (const [id, val] of Object.entries(keep)) {
       const el = document.getElementById(id);

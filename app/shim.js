@@ -124,9 +124,9 @@
       handoffs: [{ stage: "브리프→시안", from_role: "기획", to_role: "디자인", required_items: ["브리프", "브랜드 가이드"] },
                  { stage: "시안→게시", from_role: "디자인", to_role: "PM", required_items: ["승인 시안", "게시 문구"] }] }
   };
-  App.createProject = async ({ name, myName, deadline, label, field }) => {
+  App.createProject = async ({ name, myName, deadline, label, field, ax }) => {
     const r = await rpc("create_project", { p_name: name, p_my_name: myName, p_deadline: deadline || null, p_label: label || null });
-    const pre = field && App.axPresets[field];
+    const pre = ax || (field && App.axPresets[field]);
     if (pre) {
       // 고른 분야의 도구와 인계 기준만 담는다. 메시지를 보내거나 반복 규칙을 켜지는 않는다
       try { await rpc("ax_apply", { p_project: r.project_id, p_ax: { modules: pre.modules, handoffs: pre.handoffs, reviewers: [], enabled: true, tz: "Asia/Seoul" } }); r.field = field; }
@@ -710,6 +710,109 @@
       el("div", { class: "gate-alt" }, el("button", { class: "linkish", type: "button", text: "← 코드로 시작하기", onclick: screenWelcome })));
   }
 
+  // ---------------------------------------------------------------- 첫 실행 인트로 (PM이 처음 프로젝트를 만들 때 한 번만)
+  // 흰 화면에 유리 원이 생겨 옆으로 늘어나 캡슐이 되고, 질문이 타이핑됐다 지워지며 이어진다. 답은 아래 유리 채팅 바에 쓰고 Enter.
+  const INTRO_KEY = "oddax.intro.v1";
+  const introPending = () => { try { return !localStorage.getItem(INTRO_KEY); } catch (e) { return false; } };
+  const introDone = () => { try { localStorage.setItem(INTRO_KEY, String(Date.now())); } catch (e) {} };
+  const INTRO_FEATURES = [["handoff", "업무 인계"], ["messenger", "팀 메신저"], ["meeting", "회의 정리"], ["stages", "단계·역할·마감"], ["issues", "지연 신호"], ["briefing", "진행 브리핑"],
+    ["review", "파일·버전 검토"], ["schedule", "일정 충돌 확인"], ["intake", "요청 접수"], ["delivery", "납품·제출 확인"], ["automation", "반복 업무 자동화"], ["insight", "업무량·비효율 보기"], ["knowledge", "결정 기록 찾기"]];
+  const INTRO_ROLES = ["PM", "기획", "디자인", "촬영", "편집"];
+  function screenIntro() {
+    const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sleep = (ms) => new Promise((ok) => setTimeout(ok, reduced ? 0 : ms));
+    const model = { name: "", me: "", roles: "", pm: 1, features: [] };
+    let step = -1, epoch = 0;
+    gate.textContent = ""; gate.classList.add("intro-gate");
+    const line = el("h1", { class: "intro-line", "aria-hidden": "true" });
+    const capsule = el("div", { class: "intro-capsule" + (reduced ? "" : " grow") }, line);
+    const say = el("span", { class: "sr-only", role: "status", "aria-live": "polite" });
+    const err = el("p", { class: "intro-err", role: "alert" });
+    const chips = el("div", { class: "intro-chips" });
+    const input = el("input", { id: "intro-in", autocomplete: "off", maxlength: "80" });
+    const send = el("button", { class: "intro-send", type: "submit", text: "입력" });
+    let composing = false;
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", () => { composing = false; });
+    const bar = el("form", { class: "intro-bar", onsubmit: (e) => { e.preventDefault(); if (!composing) answer(input.value); } }, input, send);
+    const black = el("button", { class: "intro-black", type: "button" });
+    // 관리자 수: 숫자가 돌아가는 휠
+    const wheel = el("div", { class: "intro-wheel", role: "spinbutton", tabindex: "0", "aria-label": "관리자(PM) 인원", "aria-valuemin": "1", "aria-valuemax": "20", "aria-valuenow": "1" });
+    for (let v = 1; v <= 20; v++) wheel.appendChild(el("div", { text: `${v}명`, "aria-hidden": "true" }));
+    const ROW = 36, pmNow = () => Math.min(20, Math.max(1, Math.round(wheel.scrollTop / ROW) + 1));
+    const syncWheel = () => { const v = pmNow(); [...wheel.children].forEach((d, i) => d.classList.toggle("on", i === v - 1)); wheel.setAttribute("aria-valuenow", String(v)); wheel.setAttribute("aria-valuetext", `${v}명`); };
+    wheel.addEventListener("scroll", syncWheel);
+    wheel.addEventListener("click", (e) => { const i = [...wheel.children].indexOf(e.target); if (i >= 0) { wheel.scrollTop = i * ROW; syncWheel(); } });
+    wheel.addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[e.key]; if (e.key === "Enter") { e.preventDefault(); black.click(); return; } if (!d) return; e.preventDefault(); wheel.scrollTop = Math.max(0, pmNow() - 1 + d) * ROW; syncWheel(); });
+    const wheelBox = el("div", { class: "intro-wheel-box" }, wheel);
+    const summary = el("dl", { class: "intro-summary" });
+    const controls = el("div", { class: "intro-controls", hidden: true }, summary, chips, wheelBox, bar, black, err);
+    const skip = el("button", { class: "intro-skip", type: "button", text: "건너뛰기", onclick: () => { ++epoch; introDone(); gate.classList.remove("intro-gate"); screenCreateProject(true); } });
+    gate.append(skip, el("div", { class: "intro-stage" }, capsule, controls), say);
+    if (!gate.isConnected) document.body.appendChild(gate);
+    const Q = ["반가워요!", "어떤 프로젝트를 생성할까요?", "팀원들에게 보일 내 이름은요?", "팀원의 역할을 적어주세요.", "관리자는 몇 명인가요?", "장바구니에 원하시는 기능을 담아주세요!", "다 담으셨나요?", "이렇게 시작할게요"];
+    const HINT = ["", "예: 양천경찰서 홍보 영상", "예: 김피엠", "예: 기획, 촬영, 편집", "", "", "", ""];
+    const rolesOf = (t) => INTRO_ROLES.filter((r) => t.includes(r));
+    async function typeOut(text, id) {
+      while (line.textContent && !reduced) { line.textContent = [...line.textContent].slice(0, -1).join(""); await sleep(18); if (id !== epoch) return false; }
+      line.textContent = reduced ? text : "";
+      if (!reduced) for (const ch of text) { await sleep(45); if (id !== epoch) return false; line.textContent += ch; }
+      return true;
+    }
+    function drawChips() {
+      chips.textContent = "";
+      if (step === 5) INTRO_FEATURES.forEach(([k, l]) => chips.appendChild(el("button", { type: "button", "aria-pressed": String(model.features.includes(k)), text: l,
+        onclick: () => { model.features = model.features.includes(k) ? model.features.filter((x) => x !== k) : [...model.features, k]; drawChips(); black.textContent = `선택 완료 (${model.features.length})`; } })));
+      if (step === 6) [["더 담기", () => go(5)], ["네", () => go(7)]].forEach(([l, fn], i) => chips.appendChild(el("button", { type: "button", class: i ? "yes" : "", text: l, onclick: fn })));
+    }
+    async function go(i) {
+      const id = ++epoch; step = i; controls.hidden = true; err.textContent = "";
+      if (i === 0 && !reduced) await sleep(1000);   // 0~0.3초 원이 생기고, 0.3~1초 옆으로 늘어난 뒤 타이핑
+      if (!(await typeOut(Q[i], id))) return;
+      say.textContent = Q[i];
+      if (i === 0) { await sleep(900); if (id === epoch) go(1); return; }
+      // 직접 쓰는 답(이름·역할)만 채팅 바를 보이고, 고르는 단계는 버튼만 둔다
+      const typing = i >= 1 && i <= 3;
+      bar.hidden = !typing; wheelBox.hidden = i !== 4; chips.hidden = !(i === 5 || i === 6);
+      black.hidden = !(i === 4 || i === 5 || i === 7); summary.hidden = i !== 7;
+      if (typing) { input.value = i === 1 ? model.name : i === 2 ? model.me : model.roles; input.placeholder = HINT[i]; input.setAttribute("aria-label", Q[i]); }
+      if (i === 4) { black.textContent = "다음"; setTimeout(() => { wheel.scrollTop = (model.pm - 1) * ROW; syncWheel(); }, 0); }
+      if (i === 5) black.textContent = `선택 완료 (${model.features.length})`;
+      if (i === 7) {
+        black.textContent = "확인하고 시작하기";
+        const rs = rolesOf(model.roles);
+        summary.textContent = "";
+        [["프로젝트", model.name], ["내 이름", model.me], ["팀원 역할", model.roles + (rs.length ? ` (앱 역할: ${rs.join(", ")})` : "")], ["관리자(PM)", `${model.pm}명${model.pm > 1 ? " · 팀원이 들어오면 팀 화면에서 PM으로 지정하세요" : ""}`],
+         ["담은 기능", model.features.map((k) => (INTRO_FEATURES.find((f) => f[0] === k) || [k, k])[1]).join(", ") || "기본 구성 (나중에 팀 화면에서 고르기)"]].forEach(([k, v]) => summary.append(el("dt", { text: k }), el("dd", { text: v })));
+      }
+      drawChips(); controls.hidden = false;
+      const f = typing ? input : i === 4 ? wheel : i === 6 ? chips.querySelector(".yes") : i === 5 ? chips.querySelector("button") : black; if (f) f.focus();
+    }
+    function answer(raw) {
+      const t = String(raw || "").trim();
+      if (step >= 1 && step <= 3 && !t) { err.textContent = "답을 입력해 주세요."; return; }
+      if (step === 1) model.name = t.slice(0, 80);
+      if (step === 2) model.me = t.slice(0, 40);
+      if (step === 3) model.roles = t.slice(0, 120);
+      go(step + 1);
+    }
+    black.addEventListener("click", async () => {
+      if (step === 4) { model.pm = pmNow(); go(5); return; }
+      if (step === 5) { go(6); return; }
+      if (step !== 7) return;
+      busy(black, true, "만드는 중");
+      const rs = rolesOf(model.roles);
+      const preset = rs.includes("촬영") && rs.includes("편집") ? App.axPresets["영상 제작팀"] : /조사|발표|팀플|과제/.test(model.roles) ? App.axPresets["대학 팀플"] : null;
+      const ax = model.features.length ? { modules: model.features, handoffs: model.features.includes("handoff") && preset ? preset.handoffs : [], reviewers: [], enabled: true, tz: "Asia/Seoul" } : null;
+      try {
+        const r = await App.createProject({ name: model.name, myName: model.me, ax });
+        introDone(); gate.classList.remove("intro-gate"); screenCode(r.code, model.name, r.axError ? r : { field: ax ? `담은 기능 ${model.features.length}개` : "" });
+      } catch (e) { err.textContent = (e && e.message) || "만들지 못했습니다."; busy(black, false, "확인하고 시작하기"); }
+    });
+    go(0);
+  }
+  App.replayIntro = () => { try { localStorage.removeItem(INTRO_KEY); } catch (e) {} };
+
   function screenCreateProject(first) {
     const name = el("input", { id: "g-pname", placeholder: "예: 양천경찰서 영상", maxlength: "80" });
     const me = el("input", { id: "g-me", placeholder: "팀원에게 보일 이름", maxlength: "40" });
@@ -774,7 +877,7 @@
     App.isAnon = !!session.user.is_anonymous;
     App.email = session.user.email || null;
     try { await loadProjects(); } catch (e) { screenError(friendly(e)); return; }
-    if (!App.projects.length) { if (App.isAnon) screenWelcome(); else screenCreateProject(true); return; }
+    if (!App.projects.length) { if (App.isAnon) screenWelcome(); else if (introPending()) screenIntro(); else screenCreateProject(true); return; }
     try { await loadDocs(); } catch (e) { screenError(friendly(e)); return; }
     listen();
     gate.remove();

@@ -313,6 +313,11 @@ button.row:hover { background: var(--fill-2); }
 .ax-ho input { width: 100%; }
 .ax-ho-roles { display: flex; gap: 4px; align-items: center; }
 .dw-ho { display: grid; gap: 8px; }
+.goal-prog { display: grid; gap: 8px; padding: 12px 0; border-top: 0.5px solid var(--sep); }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.goal-pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.goal-bar { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.goal-bar span { display: block; height: 100%; background: #F15524; border-radius: 999px; transition: width .3s var(--ease); }
 .ax-box label.chip { display: inline-flex; align-items: center; gap: 6px; }
 .ax-box label.chip input[type="checkbox"] { width: auto; min-width: 0; height: auto; margin: 0; padding: 0; box-shadow: none; }
 @media (max-width: 860px) {
@@ -2735,6 +2740,12 @@ button.row:hover { background: var(--fill-2); }
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.4", title: "ODD AX", items: [
+      ["이름이 ODD AX로", "ODD HR이 ODD AX가 됐습니다. 기록과 설정은 그대로 이어집니다.", null],
+      ["사이드바 접기", "왼쪽 위 버튼으로 사이드바를 숨기거나 다시 열 수 있습니다.", null],
+      ["과업 상태 색", "시작 전 과업은 위험(빨강) · 보통(노랑) · 여유(초록)로, 끝난 과업은 처리완료(검정)로 보입니다. 진행 중인 과업은 카드 안에서 바로 진행률을 고칩니다.", () => go("home")],
+      ["목표 → 과업 → 진행률", "ODD AI에게 \"목표: 캠페인 영상 납품\"이라고 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 목표 진행률을 %로 보여 줍니다.", () => go("goals")],
+      ["첫 실행 인트로", "처음 프로젝트를 만들 때 질문에 답하며 프로젝트·역할·관리자 수·기능을 고르고 '확인하고 시작하기'로 시작합니다.", null]] },
     { v: "0.7.3", title: "업무 화면 리디자인", items: [
       ["워크스페이스", "탐색과 업무 카드를 유리 재질로 정리하고 현재 메뉴와 판단 요청을 강조했습니다.", () => go("home")],
       ["인계 자료", "업무 상세에서 필수 자료의 도착 수와 누락 항목을 확인할 수 있습니다.", () => go("todo")]] },
