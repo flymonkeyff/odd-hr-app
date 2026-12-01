@@ -20,14 +20,7 @@
   ];
   // 이번 버전에서 실제로 돌아가는 도구 (나머지는 선택은 되지만 '준비 중'으로 보인다)
   const AX_LIVE = ["stages", "handoff", "messenger", "meeting", "issues", "briefing", "automation"];
-  const AX_PRESETS = {
-    "영상 제작팀": { modules: ["stages", "handoff", "messenger", "review", "issues", "briefing"], flow: "편집본 등록 → 검토 요청 카드 → 같은 업무에 승인 이력",
-      handoffs: [{ stage: "기획→촬영", from_role: "기획", to_role: "촬영", required_items: ["승인 콘티", "촬영 리스트"] },
-                 { stage: "촬영→편집", from_role: "촬영", to_role: "편집", required_items: ["원본 영상", "음원", "촬영 노트"] },
-                 { stage: "편집→검토", from_role: "편집", to_role: "PM", required_items: ["편집본", "자막 파일"] }] },
-    "대학 팀플": { modules: ["stages", "handoff", "meeting", "briefing"], flow: "조사 분량 올림 → 출처 링크 대조 → 팀장 제출 확인",
-      handoffs: [{ stage: "조사→발표", from_role: "기획", to_role: "디자인", required_items: ["출처 링크", "분량 원고"] }] }
-  };
+  const AX_PRESETS = (APP && APP.axPresets) || {};   // AX 분야 추천 조합 (shim.js에 있음: 프로젝트 만들 때와 같은 것)
   const AX_ROLES = ["PM", "기획", "디자인", "촬영", "편집"];
   const axName = (k) => (AX_CARDS.find((c) => c[0] === k) || [k, k])[1];
   const md = (iso) => (iso ? `${Number(String(iso).slice(5, 7))}/${Number(String(iso).slice(8, 10))}` : "");

@@ -2360,6 +2360,8 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.1", title: "프로젝트를 만들 때 AX 분야 고르기", items: [
+      ["AX 분야 먼저", "새 프로젝트를 만들 때 맨 위에서 영상 제작팀 · 대학 팀플 · 고객지원팀 · 캠페인팀 중 하나를 고르면 그 팀에 맞는 도구와 인계 기준이 담깁니다. 고르기만 해서는 메시지나 반복 규칙이 생기지 않고, 팀 화면에서 언제든 바꿀 수 있습니다.", () => go("team")]] },
     { v: "0.7.0", title: "팀 도구와 ODD AI", items: [
       ["오늘·업무·팀·회의·자료", "메뉴를 줄였습니다. '업무' 안에 내 업무 · 받은 제안 · 팀 전체 탭이 있고, 배지에 '검토 요청 1'처럼 무엇이 몇 건인지 적힙니다.", () => go("todo")],
       ["역할별 오늘 화면", "PM은 판단 요청(대상 · 막힌 이유 · 다음 행동)부터, 팀원은 지금 시작할 일과 다음에 넘겨받을 일부터 봅니다.", () => go("home")],
@@ -2817,14 +2819,7 @@
   ];
   // 이번 버전에서 실제로 돌아가는 도구 (나머지는 선택은 되지만 '준비 중'으로 보인다)
   const AX_LIVE = ["stages", "handoff", "messenger", "meeting", "issues", "briefing", "automation"];
-  const AX_PRESETS = {
-    "영상 제작팀": { modules: ["stages", "handoff", "messenger", "review", "issues", "briefing"], flow: "편집본 등록 → 검토 요청 카드 → 같은 업무에 승인 이력",
-      handoffs: [{ stage: "기획→촬영", from_role: "기획", to_role: "촬영", required_items: ["승인 콘티", "촬영 리스트"] },
-                 { stage: "촬영→편집", from_role: "촬영", to_role: "편집", required_items: ["원본 영상", "음원", "촬영 노트"] },
-                 { stage: "편집→검토", from_role: "편집", to_role: "PM", required_items: ["편집본", "자막 파일"] }] },
-    "대학 팀플": { modules: ["stages", "handoff", "meeting", "briefing"], flow: "조사 분량 올림 → 출처 링크 대조 → 팀장 제출 확인",
-      handoffs: [{ stage: "조사→발표", from_role: "기획", to_role: "디자인", required_items: ["출처 링크", "분량 원고"] }] }
-  };
+  const AX_PRESETS = (APP && APP.axPresets) || {};   // AX 분야 추천 조합 (shim.js에 있음: 프로젝트 만들 때와 같은 것)
   const AX_ROLES = ["PM", "기획", "디자인", "촬영", "편집"];
   const axName = (k) => (AX_CARDS.find((c) => c[0] === k) || [k, k])[1];
   const md = (iso) => (iso ? `${Number(String(iso).slice(5, 7))}/${Number(String(iso).slice(8, 10))}` : "");
