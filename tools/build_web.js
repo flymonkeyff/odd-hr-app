@@ -26,7 +26,7 @@ let sharp = null; try { sharp = require("sharp"); } catch (e) {}
 const icons = [["icon-180.png", 180], ["icon-192.png", 192], ["icon-512.png", 512]];
 
 const manifest = {
-  name: "ODD HR", short_name: "ODD HR", lang: "ko", start_url: "./", scope: "./", display: "standalone",
+  name: "ODD AX", short_name: "ODD AX", lang: "ko", start_url: "./", scope: "./", display: "standalone",
   background_color: "#ffffff", theme_color: "#F15524", orientation: "any",
   icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }]
 };
@@ -39,7 +39,7 @@ rep('<meta name="viewport" content="width=device-width, initial-scale=1">', `<me
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="ODD HR">
+<meta name="apple-mobile-web-app-title" content="ODD AX">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">

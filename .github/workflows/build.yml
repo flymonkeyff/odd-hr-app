@@ -1,10 +1,10 @@
-# ODD HR 빌드와 배포
+# ODD AX 빌드와 배포
 #   1. 시험      서버 권한 시험(68개) + 앱 전체 흐름 시험(아이폰 화면 포함). 실패하면 아무것도 만들지 않는다.
 #   2. 만들기    Windows(압축, 설치형), Mac(Apple 실리콘, 인텔), 웹(아이폰·아이패드)
 #   3. 무결성    압축 CRC, 앱 안 파일 = 소스, 공개 키만, 칩 종류, SHA-256 목록. 실패하면 배포하지 않는다.
 #   4. 배포      Releases(다운로드 파일 + SHA256SUMS.txt), GitHub Pages(웹 앱 + 다운로드 페이지)
-# Actions 탭 → "ODD HR 빌드" → Run workflow 로 돌린다.
-name: ODD HR 빌드
+# Actions 탭 → "ODD AX 빌드" → Run workflow 로 돌린다.
+name: ODD AX 빌드
 
 on:
   workflow_dispatch:
@@ -171,16 +171,16 @@ jobs:
           $ok = $false
           for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
-            $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "ODD HR.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-            $run = Get-Process -Name "ODD HR" -ErrorAction SilentlyContinue
-            if ($exe -and (Test-Path (Join-Path $exe.DirectoryName "Uninstall ODD HR.exe")) -and $run) { $ok = $true; break }
+            $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "ODD AX.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            $run = Get-Process -Name "ODD AX" -ErrorAction SilentlyContinue
+            if ($exe -and (Test-Path (Join-Path $exe.DirectoryName "Uninstall ODD AX.exe")) -and $run) { $ok = $true; break }
           }
-          if (-not $ok) { Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object FullName; throw "설치 뒤 ODD HR이 다시 켜지지 않았습니다" }
+          if (-not $ok) { Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object FullName; throw "설치 뒤 ODD AX가 다시 켜지지 않았습니다" }
           Write-Host "설치됨: $($exe.FullName), 실행 중"
-          $key = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq "ODD HR" }
-          if (-not $key) { throw "'설치된 앱'에 ODD HR이 등록되지 않았습니다" }
+          $key = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq "ODD AX" }
+          if (-not $key) { throw "'설치된 앱'에 ODD AX가 등록되지 않았습니다" }
           Write-Host "'설치된 앱' 등록 확인"
-          Get-Process -Name "ODD HR" -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process -Name "ODD AX" -ErrorAction SilentlyContinue | Stop-Process -Force
       - uses: actions/upload-artifact@v4
         with:
           name: ODD-HR-Windows
@@ -262,9 +262,9 @@ jobs:
             fi
             codesign --verify --deep --strict --verbose=2 "$A"
             ditto -c -k --sequesterRsrc --keepParent "$A" "dist/ODD-HR-$VERSION-mac-$name.zip"
-            # 처음 설치용 dmg: 열면 'ODD HR'을 '응용 프로그램'으로 끌어다 놓는 창
+            # 처음 설치용 dmg: 열면 'ODD AX'을 '응용 프로그램'으로 끌어다 놓는 창
             rm -rf "dmg-$name" && mkdir "dmg-$name" && cp -R "$A" "dmg-$name/" && ln -s /Applications "dmg-$name/응용 프로그램"
-            hdiutil create -volname "ODD HR" -srcfolder "dmg-$name" -ov -format UDZO "dist/ODD-HR-$VERSION-mac-$name.dmg"
+            hdiutil create -volname "ODD AX" -srcfolder "dmg-$name" -ov -format UDZO "dist/ODD-HR-$VERSION-mac-$name.dmg"
             [ "$IDENTITY" = "-" ] || codesign --force --sign "$IDENTITY" "dist/ODD-HR-$VERSION-mac-$name.dmg"
             hdiutil verify "dist/ODD-HR-$VERSION-mac-$name.dmg"
             # 압축을 다시 풀어 서명이 그대로인지 확인
@@ -322,7 +322,7 @@ jobs:
           {
             echo "## 받기"
             echo "- **Windows**: \`ODD-HR-Setup-${{ steps.v.outputs.version }}.exe\` (권장). 실행하면 바로 설치되고 시작 메뉴와 '설치된 앱'에 등록됩니다. 설치 없이 쓰려면 \`ODD-HR-${{ steps.v.outputs.version }}-win.zip\`"
-            echo "- **Mac**: \`ODD-HR-${{ steps.v.outputs.version }}-mac-apple-silicon.dmg\` (M1~M4) 또는 \`-mac-intel.dmg\`. 열고 ODD HR을 '응용 프로그램'으로 끌어다 놓기"
+            echo "- **Mac**: \`ODD-HR-${{ steps.v.outputs.version }}-mac-apple-silicon.dmg\` (M1~M4) 또는 \`-mac-intel.dmg\`. 열고 ODD AX를 '응용 프로그램'으로 끌어다 놓기"
             echo "- 한 번 설치하면 다음부터는 앱을 켤 때 자동으로 업데이트됩니다."
             echo "- **아이폰 · 아이패드**: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ 를 Safari로 열고 공유 → 홈 화면에 추가"
             echo ""
@@ -339,7 +339,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: ODD HR ${{ steps.v.outputs.version }}
+          name: ODD AX ${{ steps.v.outputs.version }}
           make_latest: true
           body_path: notes.md
           files: |

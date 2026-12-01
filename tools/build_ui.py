@@ -1,4 +1,4 @@
-"""Desk 화면(odd-hr-desk.html)을 ODD HR 앱 화면(app/index.html + app/desk.js)으로 바꾼다.
+"""Desk 화면(odd-hr-desk.html)을 ODD AX 앱 화면(app/index.html + app/desk.js)으로 바꾼다.
 
 python tools/build_ui.py <odd-hr-desk.html 경로>
 
@@ -376,6 +376,36 @@ input.toggle:focus-visible { box-shadow: 0 0 0 3px var(--focus) !important; }
 .gate-form { display: grid; gap: 12px; }
 .gate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gate-field { display: grid; gap: 8px; font-size: 13px; color: var(--muted); }
+/* 첫 실행 인트로: 흰 화면 가운데 유리 캡슐 하나 */
+.intro-gate { background: #fff !important; }
+.intro-gate .intro-stage { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 32px 18px; }
+.intro-capsule { width: min(520px, 100%); min-height: 80px; border-radius: 999px; display: grid; place-content: center; text-align: center; padding: 10px 22px;
+  background: linear-gradient(165deg, rgba(255,255,255,.95), rgba(255,255,255,.6) 52%, rgba(238,238,238,.45)); border: 1px solid rgba(0,0,0,.07);
+  box-shadow: inset 1px 2px 4px #fff, inset 0 -3px 6px rgba(0,0,0,.05), 0 8px 24px -8px rgba(0,0,0,.2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.intro-capsule.grow { animation: intro-pop .3s cubic-bezier(.18,.74,.3,1.22) both, intro-stretch .7s .3s cubic-bezier(.3,.02,.2,1) both; }
+@keyframes intro-pop { from { opacity: 0; transform: scale(.18); } to { opacity: 1; transform: scale(1); } }
+@keyframes intro-stretch { from { width: 80px; } to { width: min(520px, 100%); } }
+.intro-line { margin: 0; font-size: clamp(19px, 2.7vw, 27px); font-weight: 650; letter-spacing: -0.04em; line-height: 1.28; color: #151515; min-height: 1.28em; }
+.intro-controls { width: min(500px, 100%); display: grid; gap: 10px; justify-items: center; }
+.intro-controls [hidden] { display: none !important; }
+.intro-bar { width: 100%; display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 20px; border-radius: 36px; background: rgba(255,255,255,.75); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 8px 24px -10px rgba(0,0,0,.2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.intro-bar input { flex: 1; min-width: 0; border: 0; background: none; padding: 7px 0; color: #151515; outline: none; }
+.intro-send, .intro-black { border: 0; border-radius: 30px; background: #151515; color: #fff; padding: 9px 18px; font-weight: 600; }
+.intro-black { width: 100%; min-height: 44px; }
+.intro-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.intro-chips button { background: #fff; border: 1px solid #ddd; color: #151515; border-radius: 22px; padding: 6px 13px; font-size: 14px; }
+.intro-chips button[aria-pressed="true"], .intro-chips button.yes { border-color: #F15524; background: rgba(241,85,36,.08); }
+.intro-wheel-box { position: relative; width: 136px; }
+.intro-wheel-box::before { content: ""; position: absolute; inset: 36px 0; border-radius: 13px; background: #f3f3f3; pointer-events: none; }
+.intro-wheel { position: relative; height: 108px; overflow-y: auto; padding: 36px 0; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent); }
+.intro-wheel::-webkit-scrollbar { display: none; }
+.intro-wheel div { height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; font-size: 19px; color: #777; font-variant-numeric: tabular-nums; transform: scale(.86); transition: transform .15s; }
+.intro-wheel div.on { color: #111; font-weight: 700; transform: none; }
+.intro-summary { width: 100%; margin: 0; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.07); display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.intro-summary dt { color: #6e6e73; } .intro-summary dd { margin: 0; font-weight: 600; color: #151515; overflow-wrap: anywhere; }
+.intro-err { margin: 0; color: #b3260c; font-size: 13.5px; } .intro-err:empty { display: none; }
+.intro-skip { position: fixed; top: 18px; right: 20px; border: 0; background: none; color: #6e6e73; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .intro-capsule.grow { animation: none; } }
 .gate-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gate-chips button { border: 1px solid var(--sep-strong); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
 .gate-chips button[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-text); font-weight: 600; }
@@ -425,7 +455,7 @@ script = rep(script, '''  const PROJECTS = ["양천경찰서 영상", "장기실
 script = rep(script, '''    ["home", "오늘"], ["todo", "업무"], ["tasks", "받은 제안"], ["meetings", "회의"], ["goals", "목표"], ["agents", "에이전트"]''',
              '''    ["home", "오늘"], ["todo", "업무"], ["tasks", "받은 제안"], ["messages", "메시지"], ["team", "팀"], ["meetings", "회의"], ["drive", "자료"], ["forms", "양식"], ["goals", "목표"], ["agents", "에이전트"], ["settings", "설정"]''')
 script = rep(script, "    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, agents: viewAgents }[S.view] || viewHome;",
-             "    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;")
+             "    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: () => { const v = [viewGoals()].flat(); return [v[0], goalProgressBox(), ...v.slice(1)]; }, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;")
 # 새로 만드는 폼은 지금 고른 프로젝트를 기본으로
 script = script.replace('PROJECTS.map((p) => h("option", { value: p, text: p }))', 'projOptions()')
 script = rep(script, '''  function renderMenu() {
@@ -445,22 +475,22 @@ script = rep(script, '''  function renderMenu() {
 # Claude 전용 안내 정리
 script = rep(script, '''    if (S.mode === "live" && S.canWrite === false) main.appendChild(h("div", { class: "notice" }, "보기 권한으로 열었습니다. 승인, 상태 변경, 새로 만들기를 하려면 PM에게 참여자(Contributor) 권한을 요청하세요."));\n''', "")
 script = rep(script, '''    server_not_connected: "PC 에이전트에 닿지 않습니다. 설치하기.bat을 실행한 PC의 Claude 데스크톱 앱에서 Desk를 열어야 합니다. 브라우저에서는 '파일에서 가져오기'를 쓰세요.",''',
-             '''    server_not_connected: "이 PC에는 카톡 에이전트가 없습니다. 카톡 점검은 PM의 PC(Windows, Mac)에 설치한 ODD HR 앱에서 돕니다.",''')
+             '''    server_not_connected: "이 PC에는 카톡 에이전트가 없습니다. 카톡 점검은 PM의 PC(Windows, Mac)에 설치한 ODD AX 앱에서 돕니다.",''')
 script = re.sub(r'h\("span", \{ class: "pill ok", text: "Claude 크레딧 0" \}\)', 'h("span", { class: "pill ok", text: "추가 비용 0" })', script)
 script = script.replace('"이번 주 상태 변화로 초안을 만듭니다. 본인이 고쳐서 제출하세요. Claude 크레딧을 쓰지 않습니다."', '"이번 주 상태 변화로 초안을 만듭니다. 본인이 고쳐서 제출하세요."')
 script = rep(script, '''        h("div", { class: "msg", style: "color:var(--muted)", text: "자동 정리는 무료입니다. AI 요약은 더 매끄럽지만 누른 사람의 Claude 사용량을 씁니다." }),''',
              '''        h("div", { class: "msg", style: "color:var(--muted)", text: "자동 정리는 노트 문장에서 결정 사항과 액션 아이템을 골라 줍니다. 고른 것은 작업 제안으로 올릴 수 있습니다." }),''')
 script = rep(script, '''"Claude 크레딧을 쓰지 않습니다. 카톡 점검은 PM PC의 Windows 작업 스케줄러가 돌리고, 나머지는 Desk가 바로 계산합니다."''',
-             '''"추가 비용이 들지 않습니다. 카톡 점검은 PM의 PC(Windows, Mac)에서 ODD HR 앱이 돌리고, 나머지는 앱이 바로 계산합니다."''')
+             '''"추가 비용이 들지 않습니다. 카톡 점검은 PM의 PC(Windows, Mac)에서 ODD AX 앱이 돌리고, 나머지는 앱이 바로 계산합니다."''')
 script = rep(script, '''      S.isOwner ? null : h("div", { class: "notice", text: "PC 에이전트 직접 연결은 Desk 주인(PM)의 Claude 데스크톱 앱에서만 됩니다." }),''',
-             '''      S.isOwner ? null : h("div", { class: "notice", text: "카톡 에이전트는 PM의 PC(Windows, Mac)에서 ODD HR 앱이 켜져 있을 때 돕니다. 대화방과 간격은 설정에서 바꿉니다." }),''')
+             '''      S.isOwner ? null : h("div", { class: "notice", text: "카톡 에이전트는 PM의 PC(Windows, Mac)에서 ODD AX 앱이 켜져 있을 때 돕니다. 대화방과 간격은 설정에서 바꿉니다." }),''')
 script = rep(script, '''        h("span", { class: "msg", style: "color:var(--muted)", text: "Claude 앱 밖(브라우저)에서는 PC의 %LOCALAPPDATA%\\\\ODD-HR\\\\outbox 파일을 올리세요." })),''',
              '''        h("span", { class: "msg", style: "color:var(--muted)", text: "다른 PC의 카톡 에이전트가 만든 %LOCALAPPDATA%\\\\ODD-HR\\\\outbox 파일을 올려도 됩니다." })),''')
-script = rep(script, '''[["ODD HR 기획서", LINKS.plan, "원칙, 역할, 운영 규칙"], ["작업", "#tasks", "제안과 할 일 (이 화면의 저장소)"]''', '''[["작업", "#tasks", "제안과 할 일 (팀 서버)"]''')
+script = rep(script, '''[["ODD AX 기획서", LINKS.plan, "원칙, 역할, 운영 규칙"], ["작업", "#tasks", "제안과 할 일 (이 화면의 저장소)"]''', '''[["작업", "#tasks", "제안과 할 일 (팀 서버)"]''')
 script = script.replace('"목표와 진행률 (이 화면의 저장소)"', '"목표와 진행률 (팀 서버)"').replace('"미팅 노트와 요약 (이 화면의 저장소)"', '"미팅 노트와 요약 (팀 서버)"')
 script = script.replace('"프로젝트 목표와 진행률 (이 화면의 저장소)"', '"프로젝트 목표와 진행률 (팀 서버)"')
-script = rep(script, 'pageHead("에이전트", "ODD HR에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 기본 기능은 모두 Claude 크레딧 없이 돕니다.")',
-             'pageHead("에이전트", "ODD HR에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 모든 기능이 추가 비용 없이 돕니다.")')
+script = rep(script, 'pageHead("에이전트", "ODD AX에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 기본 기능은 모두 Claude 크레딧 없이 돕니다.")',
+             'pageHead("에이전트", "ODD AX에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 모든 기능이 추가 비용 없이 돕니다.")')
 # 앱에서는 카톡 점검을 앱이 직접 돌린다 (가져오기만 하는 대신 점검 + 가져오기, 창을 내려 둬도 계속)
 script = rep(script, '''    pullTimer = setInterval(() => { if (document.visibilityState !== "hidden" && S.pc.state !== "busy") pcSync(false, true); }, 180000);''',
              '''    const every = Math.max(60, Number((S.pc.status && S.pc.status.interval_sec) || 180)) * 1000;
@@ -479,13 +509,13 @@ script = rep(script, '''  S.view = (VIEWS.find(([v]) => v === location.hash.repl
 
 script = rep(script, '''      if (!quiet || r.added || r.flagged) S.flash.pc = { ok: true, text: scanNote + importText(r) };''',
              '''      if (!quiet || r.added || r.flagged) S.flash.pc = { ok: true, text: scanNote + importText(r) };
-      if (quiet && (r.added || r.flagged) && window.oddhr && window.oddhr.notify) window.oddhr.notify("ODD HR 카톡 점검", importText(r));''')
+      if (quiet && (r.added || r.flagged) && window.oddhr && window.oddhr.notify) window.oddhr.notify("ODD AX 카톡 점검", importText(r));''')
 
 # 에이전트 화면: 앱 기준 문구
 script = script.replace('["아침상", "Desk",', '["아침상", "앱",').replace('["미팅 정리", "Desk",', '["미팅 정리", "앱",').replace('["주간 업데이트", "Desk",', '["주간 업데이트", "앱",')
 script = rep(script, '"결정 사항과 액션 아이템 고르기", "AI 요약은 선택 (누른 사람의 Claude 사용)"', '"결정 사항과 액션 아이템 고르기", "고른 것을 작업 제안으로 올리기"')
-script = rep(script, '"PM PC에서 돌아가는 ODD HR 자체 에이전트입니다. 3분마다 카톡 대화방을 읽고 규칙으로 할 일 후보를 골라 둡니다. Desk를 열어 두면 3분마다 가져오고, 바로 보고 싶으면 \'지금 카톡 점검하기\'를 누르세요."',
-             '"PM의 PC(Windows, Mac)에서 ODD HR 앱 안에 들어 있는 에이전트입니다. 앱이 켜져 있으면(창을 닫아 트레이에 있어도) 정한 간격마다 카톡 대화방을 읽고, 할 일 후보를 바로 팀 서버에 제안으로 올립니다. 바로 보고 싶으면 \'지금 카톡 점검하기\'를 누르세요."')
+script = rep(script, '"PM PC에서 돌아가는 ODD AX 자체 에이전트입니다. 3분마다 카톡 대화방을 읽고 규칙으로 할 일 후보를 골라 둡니다. Desk를 열어 두면 3분마다 가져오고, 바로 보고 싶으면 \'지금 카톡 점검하기\'를 누르세요."',
+             '"PM의 PC(Windows, Mac)에서 ODD AX 앱 안에 들어 있는 에이전트입니다. 앱이 켜져 있으면(창을 닫아 트레이에 있어도) 정한 간격마다 카톡 대화방을 읽고, 할 일 후보를 바로 팀 서버에 제안으로 올립니다. 바로 보고 싶으면 \'지금 카톡 점검하기\'를 누르세요."')
 script = re.sub(r'h\("dt", \{ text: "자동 점검" \}\), h\("dd", \{ text: st\.watch && st\.watch\.running \? .*?\}\),\n',
                 'h("dt", { text: "자동 점검" }), h("dd", { text: lsGet("oddhr.autoscan") !== "0" ? `${Math.round((st.interval_sec || 180) / 60)}분마다 (앱이 켜져 있을 때)` : "꺼짐 (설정에서 켜기)" }),\n', script, count=1, flags=re.S)
 script = script.replace("Claude 크레딧을 쓰지 않습니다.", "추가 비용이 들지 않습니다.")
@@ -846,7 +876,7 @@ NEW_VIEWS = r'''
         h("label", { class: "field" }, h("span", { text: "자동 점검" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "auto", name: "auto", checked: lsGet("oddhr.autoscan") !== "0" }), "앱이 켜져 있으면 간격마다 점검")),
         h("label", { class: "field wide" }, "팀원 카톡 이름=역할 (담당 역할을 맞히는 데 씀)", h("textarea", { id: "members", name: "members", style: "min-height:60px", value: membersText, placeholder: "홍길동=편집, 김철수=촬영" })),
         h("label", { class: "field wide" }, h("span", { text: "로컬 모델 (선택)" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "llm", name: "llm", checked: !!(c.llm && c.llm.enabled) }), `애매한 메시지만 이 PC의 Ollama(${(c.llm && c.llm.model) || "exaone3.5:7.8b"})로 다시 판정`)),
-        h("label", { class: "field wide" }, h("span", { text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { if (APP.setLoginItem) APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), APP.platform === "darwin" ? "로그인할 때 ODD HR을 창 없이 켜서 카톡 점검 시작" : "ODD HR을 창 없이 자동으로 켜서 카톡 점검 시작")),
+        h("label", { class: "field wide" }, h("span", { text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { if (APP.setLoginItem) APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), APP.platform === "darwin" ? "로그인할 때 ODD AX를 창 없이 켜서 카톡 점검 시작" : "ODD AX를 창 없이 자동으로 켜서 카톡 점검 시작")),
         h("div", { class: "actions wide" }, h("button", { class: "btn primary", type: "submit", text: "저장" }), checkNowBtn())));
   }
 '''
@@ -864,7 +894,7 @@ html = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://gmail.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in;">
-<title>ODD HR</title>
+<title>ODD AX</title>
 
 <style>
 {style.strip()}

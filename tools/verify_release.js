@@ -44,8 +44,8 @@ for (const z of find(IN, new RegExp(`^ODD-HR-${V.replace(/\./g, "\\.")}-win\\.zi
   console.log(`\n${path.basename(z)}`);
   try { execFileSync("unzip", ["-tq", z], { stdio: "pipe" }); log(true, "압축 전체 CRC 검사 통과"); } catch (e) { log(false, "압축이 깨졌음"); continue; }
   const d = path.join(tmp, "win"); execFileSync("unzip", ["-q", "-o", z, "-d", d]);
-  const exe = find(d, /^ODD HR\.exe$/)[0];
-  log(!!exe && fs.readFileSync(exe).subarray(0, 2).toString() === "MZ", "ODD HR.exe가 Windows 실행 파일");
+  const exe = find(d, /^ODD AX\.exe$/)[0];
+  log(!!exe && fs.readFileSync(exe).subarray(0, 2).toString() === "MZ", "ODD AX.exe가 Windows 실행 파일");
   const ag = find(d, /^odd-hr-agent\.exe$/)[0];
   log(!!ag && fs.statSync(ag).size > 1e6, "카톡 에이전트(odd-hr-agent.exe) 들어 있음");
   const a = find(d, /^app\.asar$/)[0]; if (a) checkAsar(a, "Windows 앱"); else log(false, "app.asar 없음");
@@ -64,14 +64,14 @@ for (const [chip, arch, label] of [["apple-silicon", "arm64", "Mac Apple 실리�
     console.log(`\n${path.basename(z)}`);
     try { execFileSync("unzip", ["-tq", z], { stdio: "pipe" }); log(true, "압축 전체 CRC 검사 통과"); } catch (e) { log(false, "압축이 깨졌음"); continue; }
     const d = path.join(tmp, chip); execFileSync("unzip", ["-q", "-o", z, "-d", d]);
-    const bin = path.join(d, "ODD HR.app", "Contents", "MacOS", "ODD HR");
+    const bin = path.join(d, "ODD AX.app", "Contents", "MacOS", "ODD AX");
     const kind = fs.existsSync(bin) ? execFileSync("file", ["-b", bin]).toString() : "";
     log(kind.includes("Mach-O") && kind.includes(arch), `실행 파일이 ${arch}용 (${kind.trim().slice(0, 60)})`);
-    log(fs.existsSync(path.join(d, "ODD HR.app", "Contents", "_CodeSignature", "CodeResources")), "서명 정보 들어 있음 (Mac 빌드에서 codesign --verify 통과)");
-    const ag = path.join(d, "ODD HR.app", "Contents", "Resources", "agent", "odd-hr-agent");
+    log(fs.existsSync(path.join(d, "ODD AX.app", "Contents", "_CodeSignature", "CodeResources")), "서명 정보 들어 있음 (Mac 빌드에서 codesign --verify 통과)");
+    const ag = path.join(d, "ODD AX.app", "Contents", "Resources", "agent", "odd-hr-agent");
     const agKind = fs.existsSync(ag) ? execFileSync("file", ["-b", ag]).toString() : "";
     log(agKind.includes("Mach-O") && agKind.includes(arch), `카톡 에이전트가 들어 있고 ${arch}용`);
-    const a = path.join(d, "ODD HR.app", "Contents", "Resources", "app.asar");
+    const a = path.join(d, "ODD AX.app", "Contents", "Resources", "app.asar");
     if (fs.existsSync(a)) checkAsar(a, `Mac ${chip}`); else log(false, "app.asar 없음");
     add(z, "mac", `${label} · 자동 업데이트용 zip`, false);
   }

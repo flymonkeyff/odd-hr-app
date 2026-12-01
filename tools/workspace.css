@@ -51,3 +51,40 @@
   --green: var(--muted); --green-text: var(--ink); --green-soft: var(--fill);
   --indigo-text: var(--ink); --indigo-soft: var(--fill);
 }
+
+/* Surfaces carry navigation; work lists use typography and compact separators. */
+.rail-toggle,.workspace-tabs { display:none }
+@media(min-width:861px){
+  .side-closed .app { grid-template-columns:84px minmax(0,1fr) }
+  .side-closed nav.side { padding-inline:6px;align-items:center }
+  .side-closed nav.side > :not(.logo):not(.rail-toggle),.side-closed .logo .word { display:none }
+  nav.side .rail-toggle { margin:-14px 0 -10px 1px;border-radius:9px }
+  nav.side .rail-toggle:hover { background:var(--fill) }
+  .side-closed.mac-app main::before,.side-closed .mac-app main::before { left:0 }
+  .rail-toggle { display:grid;place-items:center;width:36px;height:36px;flex:none;border:none;background:transparent;cursor:pointer;color:var(--ink) }
+  .rail-toggle span { width:21px;height:16px;border:1.6px solid currentColor;border-radius:4px;position:relative }
+  .rail-toggle span::before { content:"";position:absolute;left:5px;top:1px;bottom:1px;border-left:1.5px solid currentColor }
+  .workspace-tabs { display:flex;gap:32px;align-items:center;white-space:nowrap }
+  .workspace-tabs a { color:var(--muted);font-size:14px }
+  .workspace-tabs a[aria-current] { color:var(--ink);font-weight:700 }
+  .topbar .searchbox { min-width:0;margin-left:auto }
+}
+.box:not(.chat):not(.chat-list):not(.judge),.card { box-shadow:none;background:var(--bg);border-color:var(--sep) }
+.btn.primary:not(.danger){background:var(--ink);color:var(--bg)}
+.menu a[aria-current="page"]{border-radius:999px}
+.work-item { border-radius:12px;padding-inline:8px }
+.work-item>.row { width:100%;background:transparent }
+.work-state { margin-inline:8px;font-size:12px;font-weight:600 }
+.work-item.state-risk {background:#b52424;color:white}
+.work-item.state-normal {background:#ffe58a;color:#211b00}
+.work-item.state-relaxed {background:#a8e0b8;color:#092b13}
+.work-item.state-done {background:#191919;color:white}
+.work-item:is(.state-risk,.state-normal,.state-relaxed,.state-done) :is(.row,.linklike,.t,.m,.work-state){color:inherit}
+.progress-edit {padding:5px 8px;font-size:13px;color:var(--ink)}
+.progress-edit summary {cursor:pointer;width:fit-content}
+.progress-edit form {display:flex;align-items:center;gap:5px;margin-block:6px}
+.progress-edit input {width:5em}
+@media(min-width:1300px){body:has(.ai-panel) .app>main{padding-right:460px}}
+.goal-plan {border:1px solid var(--sep);border-radius:14px;padding:12px}
+.goal-plan label {display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0}
+.goal-plan input[type=checkbox]{width:16px;height:16px}

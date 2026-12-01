@@ -277,7 +277,7 @@
     const sect = (t, v) => [`■ ${t}`, String(v || "").trim() || "(없음)", ""];
     return [`회의록: ${m["제목"] || "(제목 없음)"}`, `일시: ${m["일시"] ? String(m["일시"]).slice(0, 16).replace("T", " ") : "미정"}`, `종류: ${m["종류"] || "-"} · 프로젝트: ${m["프로젝트"] || "미분류"}`, `참석자: ${m["참석자"] || "-"}`, `안건: ${m["아젠다"] || "-"}`, "",
       ...sect("요약", m["요약"]), ...sect("결정 사항", m["결정 사항"]), ...sect("액션 아이템", m["액션 아이템"]), ...sect("노트", note !== undefined ? note : m["노트"]),
-      `ODD HR 작성 · ${ymd(new Date())}`].join("\n");
+      `ODD AX 작성 · ${ymd(new Date())}`].join("\n");
   }
   function weeklyDraft(role, name, project) {
     const now = new Date(); const monday = mondayOf(now);
@@ -424,13 +424,13 @@
   function exampleData() {
     return {
       tasks: [
-        { url: "ex-t1", "할 일": "편집본 v02 드라이브에 올리기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(1), "근거 메시지": "[편집] [오후 3:10] 편집본 v02 내일 오전까지 드라이브에 올릴게요", "확신도": "높음", "작성": "ODD HR 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "높음" },
-        { url: "ex-t2", "할 일": "경찰서 담당자에게 시사본 링크 보내기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "PM", "마감": shift(0), "근거 메시지": "[PM] [오후 3:00] 경찰서 담당자님께 시사본 링크 보내 주세요", "확신도": "높음", "작성": "ODD HR 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "긴급" },
-        { url: "ex-t3", "할 일": "음악 저작권 확인하기", "상태": "제안", "프로젝트": "장기실종아동 공모전", "담당 역할": "미정", "마감": shift(6), "근거 메시지": "[편집] [오후 4:00] 음악 저작권 확인은 누가 하나요?", "확신도": "중간", "작성": "ODD HR 작성", "출처": "카카오톡", "대화방": "예시 팀방" },
+        { url: "ex-t1", "할 일": "편집본 v02 드라이브에 올리기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(1), "근거 메시지": "[편집] [오후 3:10] 편집본 v02 내일 오전까지 드라이브에 올릴게요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "높음" },
+        { url: "ex-t2", "할 일": "경찰서 담당자에게 시사본 링크 보내기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "PM", "마감": shift(0), "근거 메시지": "[PM] [오후 3:00] 경찰서 담당자님께 시사본 링크 보내 주세요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "긴급" },
+        { url: "ex-t3", "할 일": "음악 저작권 확인하기", "상태": "제안", "프로젝트": "장기실종아동 공모전", "담당 역할": "미정", "마감": shift(6), "근거 메시지": "[편집] [오후 4:00] 음악 저작권 확인은 누가 하나요?", "확신도": "중간", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방" },
         { url: "ex-t4", "할 일": "촬영 장소 섭외 확정", "상태": "막힘", "프로젝트": "장기실종아동 공모전", "담당 역할": "촬영", "담당자": "촬영 담당", "마감": shift(2), "작성": "사람 작성", "출처": "직접 입력" },
-        { url: "ex-t5", "할 일": "엔딩 10초 줄이기", "상태": "진행", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(4), "작성": "ODD HR 작성", "출처": "회의록", "출처 미팅": "예시: 주간 제작 회의" },
+        { url: "ex-t5", "할 일": "엔딩 10초 줄이기", "상태": "진행", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(4), "작성": "ODD AX 작성", "출처": "회의록", "출처 미팅": "예시: 주간 제작 회의" },
         { url: "ex-t6", "할 일": "썸네일 시안 3종 검토 받기", "상태": "검토 요청", "프로젝트": "양천경찰서 영상", "담당 역할": "디자인", "담당자": "디자인 담당", "마감": shift(3), "작성": "사람 작성", "출처": "직접 입력" },
-        { url: "ex-t7", "할 일": "자막 폰트 라이선스 확인", "상태": "대기", "프로젝트": "장기실종아동 공모전", "담당 역할": "디자인", "마감": shift(5), "작성": "ODD HR 작성", "출처": "회의록", "출처 미팅": "예시: 주간 제작 회의", "효과": "도움 됨" }
+        { url: "ex-t7", "할 일": "자막 폰트 라이선스 확인", "상태": "대기", "프로젝트": "장기실종아동 공모전", "담당 역할": "디자인", "마감": shift(5), "작성": "ODD AX 작성", "출처": "회의록", "출처 미팅": "예시: 주간 제작 회의", "효과": "도움 됨" }
       ],
       goals: [
         { url: "ex-g1", "목표": "양천경찰서 영상 11/27 편집 완료", "프로젝트": "양천경찰서 영상", "담당 역할": "PM", "마감": "2026-11-27", "진행률": 0.6, "상태": "진행 중" },
@@ -558,7 +558,7 @@
   // ---------- PC 에이전트 (Claude 모델을 부르지 않는 도구 호출) ----------
   const HOST = "host:odd-hr-kakaotalk";
   const PC_ERR = {
-    server_not_connected: "이 PC에는 카톡 에이전트가 없습니다. 카톡 점검은 PM의 PC(Windows, Mac)에 설치한 ODD HR 앱에서 돕니다.",
+    server_not_connected: "이 PC에는 카톡 에이전트가 없습니다. 카톡 점검은 PM의 PC(Windows, Mac)에 설치한 ODD AX 앱에서 돕니다.",
     approval_required: "Claude 앱에서 PC 에이전트 사용을 허용해야 합니다. 다시 누르면 허용 창이 뜹니다.",
     consent_required: "Claude 앱에서 PC 에이전트 사용을 허용해야 합니다. 다시 누르면 허용 창이 뜹니다.",
     cancelled: "허용 창이 닫혀 취소됐습니다.",
@@ -604,7 +604,7 @@
       const ref = S.db.collection("tasks").doc(p.id);
       const snap = await ref.get();
       if (snap.exists) had++;
-      else { await ref.set({ ...fields, "상태": "제안", "작성": "ODD HR 작성", "출처": "카카오톡", "가져옴": new Date().toISOString() }); added++; }
+      else { await ref.set({ ...fields, "상태": "제안", "작성": "ODD AX 작성", "출처": "카카오톡", "가져옴": new Date().toISOString() }); added++; }
       done.push(p.id);
     }
     let flagged = 0;
@@ -640,7 +640,7 @@
       S.pc.state = "ok"; S.pc.pulled = new Date();
       startAutoPull();
       if (!quiet || r.added || r.flagged) S.flash.pc = { ok: true, text: scanNote + importText(r) };
-      if (quiet && (r.added || r.flagged) && window.oddhr && window.oddhr.notify) window.oddhr.notify("ODD HR 카톡 점검", importText(r));
+      if (quiet && (r.added || r.flagged) && window.oddhr && window.oddhr.notify) window.oddhr.notify("ODD AX 카톡 점검", importText(r));
     } catch (e) {
       S.pc.state = "err";
       if (!quiet) S.flash.pc = { ok: false, text: e && e.code === "invalid_argument" ? errText(e) : pcErr(e) };
@@ -673,7 +673,7 @@
     rd.onload = async () => {
       let data = null;
       try { data = JSON.parse(String(rd.result || "")); } catch (e) {}
-      if (!data || data.format !== "odd-hr-proposals") { S.flash.pc = { ok: false, text: "ODD HR 제안 파일이 아닙니다. outbox 폴더의 ODD-HR-제안-날짜.json을 고르세요." }; paint(); return; }
+      if (!data || data.format !== "odd-hr-proposals") { S.flash.pc = { ok: false, text: "ODD AX 제안 파일이 아닙니다. outbox 폴더의 ODD-HR-제안-날짜.json을 고르세요." }; paint(); return; }
       S.pc.state = "busy"; paint();
       try { const r = await importBatch(data, false); S.flash.pc = { ok: true, text: importText(r) }; }
       catch (e) { S.flash.pc = { ok: false, text: errText(e) }; }
@@ -701,7 +701,7 @@
       ddayEl(r["마감"]),
       r["프로젝트"] ? h("span", { class: "pill", text: r["프로젝트"] }) : null,
       r["담당 보류"] ? h("span", { class: "pill warn", text: `담당 보류 · ${r["담당 보류"]}` }) : r["담당 역할"] ? h("span", { class: "pill", text: [r["담당 역할"], r["담당자"]].filter(Boolean).join(" · ") }) : null,
-      r["작성"] === "ODD HR 작성" ? h("span", { class: "pill ai", text: "ODD HR 작성" }) : null,
+      ["ODD HR 작성", "ODD AX 작성"].includes(r["작성"]) ? h("span", { class: "pill ai", text: "ODD AX 작성" }) : null,
       risky(r) && statusOf(r) === "제안" ? h("span", { class: "pill risk", text: "고위험" }) : null
     );
   }
@@ -745,25 +745,45 @@
     const props = proposals().filter((r) => isPMof(r["프로젝트"]));
     if (props.length) rows.push([4, "제안", { "할 일": `승인 기다리는 제안 ${props.length}건`, url: null }, "팀", props.slice(0, 2).map((r) => r["할 일"]).join(", "), "처리", () => go("tasks")]);
     rows.sort((a, b) => a[0] - b[0]);
-    return h("section", { class: "box judge", "aria-label": "판단 요청" },
-      h("h2", {}, "판단 요청", h("span", { class: "n", text: `${rows.length}건` })),
-      h("p", { class: "sub", text: "대상 · 막힌 이유 · 다음 행동 순입니다. 새로 입력하기 전에 이것부터 처리하세요." }),
-      rows.length ? h("div", { class: "rows" }, rows.slice(0, 8).map(([, kind, r, who, why, label, fn]) => h("div", { class: "row" },
+    const decisionRow = ([, kind, r, who, why, label, fn], primary) => h("div", { class: "row" },
         h("span", { class: "lvl " + (kind === "검토 요청" || kind === "제안" ? "높음" : kind === "담당 보류" ? "보통" : "긴급"), text: kind }),
         h("div", {}, r.url ? h("button", { class: "t linklike", type: "button", text: r["할 일"] || "(제목 없음)", onclick: () => openTask(r.url) }) : h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m" }, h("span", { class: "pill", text: who }), h("span", { text: why }))),
-        h("button", { class: "btn small primary", type: "button", disabled: S.busy, text: label, onclick: fn })))) : h("div", { class: "empty", text: "지금 판단할 것이 없습니다." }));
+        h("button", { class: primary ? "btn small primary" : "btn small", type: "button", disabled: S.busy, text: label, onclick: fn }));
+    const rest = rows.slice(1);
+    return h("section", { class: "box judge", "aria-label": "판단 요청" },
+      h("h2", {}, "판단 요청", h("span", { class: "n", text: `${rows.length}건` })),
+      rows.length ? decisionRow(rows[0], true) : h("div", { class: "empty", text: "지금 판단할 것이 없습니다." }),
+      rest.length ? h("details", { class: "more-decisions", open: S.moreDecisions || false,
+        ontoggle: e => { S.moreDecisions = e.currentTarget.open; } },
+        h("summary", { text: `다른 판단 요청 ${rest.length}건` }), rest.map(row => decisionRow(row, false))) : null);
   }
   // 팀원: 지금 시작할 일 · 마감 · 다음 인수 건
+  function taskAppearance(r) {
+    const status = statusOf(r);
+    if (status === "완료") return ["done", "처리완료"];
+    if (status === "진행") return ["active", "진행 중 · " + (Number(r["작업 진척"]) || 0) + "%"];
+    const days = dday(r["마감"]);
+    if (status !== "대기" || days === null) return ["neutral", status === "대기" ? "착수 전 · 마감 미정" : status];
+    return days <= 0 ? ["risk", "위험"] : days <= 2 ? ["normal", "보통"] : ["relaxed", "여유"];
+  }
+  function quickProgress(r) {
+    if (statusOf(r) !== "진행" || !(isPMof(r["프로젝트"]) || isMine(r))) return null;
+    const field = h("input", { type: "number", min: "0", max: "100", required: true,
+      value: String(Number(r["작업 진척"]) || 0), "aria-label": "작업 진행률 (%)" });
+    return h("details", { class: "progress-edit" }, h("summary", { text: "진행률 업데이트" }),
+      h("form", { onsubmit: e => { e.preventDefault(); run(() => updatePage(r, { "작업 진척": field.valueAsNumber }), "진행률을 저장했습니다."); } },
+        field, "%", h("button", { class: "btn small", type: "submit", disabled: S.busy, text: "저장" })));
+  }
   function myNowBox() {
     const mine = S.data.tasks.filter((r) => isMine(r) && ["대기", "진행", "막힘", "검토 요청"].includes(statusOf(r))).sort((a, b) => (dday(a["마감"]) ?? 999) - (dday(b["마감"]) ?? 999));
     const role = (APP && APP.myMember(APP.currentProject) || {}).role;
     const inbound = S.data.tasks.filter((r) => { const ho = handoffOf(r); return ho && ho.to_role === role && !r["인수"] && !["완료", "기각", "취소"].includes(statusOf(r)); });
     return [h("section", { class: "box", "aria-label": "지금 할 일" },
       h("h2", {}, "지금 시작할 일", h("span", { class: "n", text: `${mine.length}건` })),
-      mine.length ? h("div", { class: "rows" }, mine.slice(0, 6).map((r) => h("button", { class: "row", type: "button", onclick: () => openTask(r.url) },
+      mine.length ? h("div", { class: "rows" }, mine.slice(0, 6).map((r) => h("div", { class: "work-item state-" + taskAppearance(r)[0] }, h("button", { class: "row", type: "button", onclick: () => openTask(r.url) },
         ddayEl(r["마감"]) || h("span", { class: "dday", text: "—" }),
-        h("div", {}, h("div", { class: "t", text: r["할 일"] || "(제목 없음)" }), h("div", { class: "m" }, h("span", { class: "pill", text: statusOf(r) }), r["마감"] ? h("span", { text: `${String(r["마감"]).slice(5, 10).replace("-", "/")}까지` }) : null)),
-        h("span", { class: "pill", text: statusOf(r) === "대기" ? "시작" : "열기" })))) : h("div", { class: "empty", text: "맡은 일이 없습니다. 업무 › 받은 제안을 보세요." })),
+        h("div", {}, h("div", { class: "t", text: r["할 일"] || "(제목 없음)" }), h("div", { class: "m" }, h("span", { class: "pill", text: taskAppearance(r)[1] }), r["마감"] ? h("span", { text: `${String(r["마감"]).slice(5, 10).replace("-", "/")}까지` }) : null)),
+        h("span", { class: "pill", text: statusOf(r) === "대기" ? "시작" : "열기" })), quickProgress(r)))) : h("div", { class: "empty", text: "맡은 일이 없습니다. 업무 › 받은 제안을 보세요." })),
       inbound.length ? h("section", { class: "box", "aria-label": "다음 인수 건" },
         h("h2", {}, "다음 인수 건", h("span", { class: "n", text: `${inbound.length}건` })),
         h("p", { class: "sub", text: "팀이 정한 인계 목록과 올라온 자료를 대조했습니다. 빠진 것이 있으면 보완을 요청하거나 이유를 남기고 부분 인수하세요." }),
@@ -820,7 +840,7 @@
         h("div", {}, h("div", { class: "t", text: f[2] || "(제목 없음)" }), h("div", { class: "m", text: f[3] })), h("span")))) : h("div", { class: "empty", text: "지금 번질 만한 불씨가 없습니다." })
     );
 
-    const projBox = h("section", { class: "box" }, h("h2", {}, "프로젝트"),
+    const projBox = h("section", { class: "box", id: "workspace-projects", tabindex: "-1" }, h("h2", {}, "프로젝트"),
       h("div", { class: "rows" }, PROJECTS.map((p) => {
         const rows = S.data.tasks.filter((r) => (r["프로젝트"] || "미분류") === p && !["완료", "기각"].includes(statusOf(r)));
         const dl = PROJECT_DEADLINES[p];
@@ -840,7 +860,7 @@
     const pmHome = APP ? APP.isPM(APP.currentProject) : S.isPM;
     const grid = h("div", { class: "grid2" }, h("div", { style: "display:grid;gap:20px;min-width:0" }, decide, meetBox), h("div", { style: "display:grid;gap:20px;min-width:0" }, flagBox, fireBox, projBox));
     return [
-      pageHead(`${d.getMonth() + 1}월 ${d.getDate()}일 오늘`, pmHome ? "판단을 기다리는 일과 막힌 일부터 보여 줍니다." : "지금 시작할 일, 마감, 다음에 넘겨받을 일부터 보여 줍니다.", checkNowBtn()),
+      pageHead(`${d.getMonth() + 1}월 ${d.getDate()}일 오늘`, pmHome ? "판단을 기다리는 일과 막힌 일부터 보여 줍니다." : "마감이 가까운 일부터 확인하세요.", checkNowBtn()),
       S.view === "home" && S.flash.pc ? flashEl("pc") : null,
       pmHome ? judgeBox() : myNowBox(),
       incomingBox(),
@@ -888,7 +908,7 @@
         S.risk = null;
       };
       right = h("section", { class: "box detail" },
-        h("div", { class: "actions" }, h("span", { class: "lvl " + level(cur), text: `긴급도 ${level(cur)}` }), cur["작성"] === "ODD HR 작성" ? h("span", { class: "pill ai", text: "ODD HR 작성" }) : null, isRisk ? h("span", { class: "pill risk", text: "고위험 승인" }) : null),
+        h("div", { class: "actions" }, h("span", { class: "lvl " + level(cur), text: `긴급도 ${level(cur)}` }), ["ODD HR 작성", "ODD AX 작성"].includes(cur["작성"]) ? h("span", { class: "pill ai", text: "ODD AX 작성" }) : null, isRisk ? h("span", { class: "pill risk", text: "고위험 승인" }) : null),
         h("h3", { text: cur["할 일"] || "(제목 없음)" }),
         h("dl", { class: "kv" },
           h("dt", { text: "마감" }), h("dd", {}, cur["마감"] ? `${String(cur["마감"]).slice(0, 10)} ` : "없음", ddayEl(cur["마감"])),
@@ -943,7 +963,7 @@
       flashEl("create"));
 
     const routines = h("section", { class: "box" }, h("h2", {}, "반복 작업"),
-      h("p", { class: "sub", text: "추가 비용이 들지 않습니다. 카톡 점검은 PM의 PC(Windows, Mac)에서 ODD HR 앱이 돌리고, 나머지는 앱이 바로 계산합니다." }),
+      h("p", { class: "sub", text: "추가 비용이 들지 않습니다. 카톡 점검은 PM의 PC(Windows, Mac)에서 ODD AX 앱이 돌리고, 나머지는 앱이 바로 계산합니다." }),
       h("div", { class: "rows" },
         [["3분마다", "카톡 점검", "PM PC가 지정 대화방을 읽고 할 일 후보를 골라 둡니다. Desk를 열어 두면 자동으로 가져옵니다"], ["언제든", "주간 업데이트 초안", "할 일 화면 아래에서 역할을 고르면 바로 만들어집니다"]].map((x) =>
           h("div", { class: "row" }, h("span", { class: "dday", text: x[0] }), h("div", {}, h("div", { class: "t", text: x[1] }), h("div", { class: "m", text: x[2] })), h("span")))));
@@ -954,7 +974,7 @@
         h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: [r["담당자"] || r["담당 역할"], r["마감"] ? `${String(r["마감"]).slice(5).replace("-", "/")}까지` : "", statusOf(r) === "기각" && r["기각 사유"] ? `이유: ${r["기각 사유"]}` : ""].filter(Boolean).join(" · ") })), h("span"))))) : null;
     return APP && S.isPM
       ? [pageHead("업무", "받은 제안: 카톡·회의록에서 찾은 일과 팀원 제안입니다. 아직 할 일이 아니고, 시작하거나 수락해야 내 업무가 됩니다.", checkNowBtn()), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, sentBox || routines)]
-      : [pageHead("업무", "받은 제안: ODD HR이 찾은 일입니다. 작업 시작, 이미 처리함, 내 일 아님 중 하나를 고르면 내 업무로 옮겨 갑니다.", checkNowBtn()), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, routines)];
+      : [pageHead("업무", "받은 제안: ODD AX가 찾은 일입니다. 작업 시작, 이미 처리함, 내 일 아님 중 하나를 고르면 내 업무로 옮겨 갑니다.", checkNowBtn()), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, routines)];
   }
 
   // ---------- 업무 탭: 내 업무 · 받은 제안 · 팀 전체 (배지에 무엇이 몇 건인지 적는다) ----------
@@ -1001,11 +1021,11 @@
         const delAsk = S.confirmDel === r.url;
         const canEdit = S.isPM || isMine(r) || r["만든 사람"] === S.me || !APP;
         if (S.editTask === r.url) return taskEditForm(r);
-        return h("div", { class: "row" + (delAsk ? " confirm" : "") },
+        return h("div", { class: "row work-item state-" + taskAppearance(r)[0] + (delAsk ? " confirm" : "") },
           h("button", { class: "check " + CHECK[g], type: "button", disabled: S.busy || !canMove,
             title: canMove ? `${g}에서 ${next}(으)로` : "PM 승인 대기 중", "aria-label": canMove ? `${r["할 일"]}: ${g}에서 ${next}(으)로 바꾸기` : `${r["할 일"]}: PM 승인 대기 중`,
             onclick: () => setStatus(r, next) }),
-          h("div", {}, h("button", { class: "t linklike", type: "button", text: r["할 일"] || "(제목 없음)", title: "옆에서 열기", onclick: () => openTask(r.url) }), taskMeta(r), taskMsgs(r).length ? h("span", { class: "talk-n", text: `💬 ${taskMsgs(r).length}` }) : null,
+          h("div", {}, h("button", { class: "t linklike", type: "button", text: r["할 일"] || "(제목 없음)", title: "옆에서 열기", onclick: () => openTask(r.url) }), h("span", { class: "work-state", text: taskAppearance(r)[1] }), taskMeta(r), quickProgress(r), taskMsgs(r).length ? h("span", { class: "talk-n", text: `💬 ${taskMsgs(r).length}` }) : null,
             delAsk ? h("div", { class: "msg err", text: "삭제하면 되돌릴 수 없습니다. 끝난 일이면 삭제 대신 완료 처리를 권합니다." }) : null),
           h("div", { class: "actions" },
             delAsk ? [
@@ -1052,22 +1072,32 @@
   }
 
   // ---------- 목표 ----------
+  const goalChildren = g => S.data.goals.filter(c => c["프로젝트"] === g["프로젝트"] && c["상위 목표"] && c["상위 목표"] === g["목표"]);
+    const goalTasks = g => S.data.tasks.filter(r => r["프로젝트"] === g["프로젝트"] && (g["연결 과업"] || []).includes(r.url));
+    const leafProgress = g => {
+      const tasks = goalTasks(g);
+      if (!tasks.length) return Number(g["진행률"]) || 0;
+      return tasks.reduce((total,r) => total + (statusOf(r) === "완료" ? 1 : Number(r["작업 진척"] || 0) / 100), 0) / tasks.length;
+    };
+    const goalProgress = g => {
+      const parts = goalChildren(g);
+      return parts.length ? parts.reduce((sum,c) => sum + leafProgress(c), 0) / parts.length : leafProgress(g);
+    };
   function viewGoals() {
     const goals = S.data.goals;
     const tops = goals.filter((g) => !g["상위 목표"]);
-    const kids = (g) => goals.filter((c) => c["상위 목표"] && c["상위 목표"] === g["목표"]);
-    const pct = (g) => { const ch = kids(g); if (ch.length) return ch.reduce((s, c) => s + (Number(c["진행률"]) || 0), 0) / ch.length; return Number(g["진행률"]) || 0; };
+    const kids = goalChildren;
     const editing = S.sel.goal;
 
     const goalEl = (g, child) => {
-      const p = pct(g), auto = kids(g).length > 0;
+      const p = goalProgress(g), auto = kids(g).length > 0 || goalTasks(g).length > 0;
       return h("div", { class: "goal" + (child ? " child" : "") },
         h("div", { class: "head" }, h("span", { class: "name", text: g["목표"] || "(이름 없음)" }),
           h("span", { class: "actions" }, ddayEl(g["마감"]), h("span", { class: "pct", text: `${Math.round(p * 100)}%` }), g["상태"] ? h("span", { class: "pill" + (g["상태"] === "완료" ? " ok" : ""), text: g["상태"] }) : null)),
         h("div", { class: "progress", role: "img", "aria-label": `진행률 ${Math.round(p * 100)}%` }, h("span", { style: `width:${Math.min(100, Math.round(p * 100))}%` })),
         h("div", { class: "m", style: "font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap" },
           [g["담당 역할"], g["담당자"]].filter(Boolean).join(" · ") || "담당 미정",
-          auto ? h("span", { text: "하위 목표 평균으로 자동 계산" }) : null,
+          auto ? h("span", { text: kids(g).length ? "하위 목표 평균" : "연결 과업 " + goalTasks(g).length + "개 평균" }) : null,
           g["최근 업데이트"] ? h("span", { text: `최근: ${g["최근 업데이트"]}` }) : null),
         auto ? null : (editing === g.url
           ? h("form", { class: "form", onsubmit: (e) => {
@@ -1090,21 +1120,31 @@
       return h("section", { class: "box" }, h("h2", { text: p }), h("div", {}, t.map((g) => [goalEl(g, false), kids(g).map((c) => goalEl(c, true))])));
     }).filter(Boolean);
 
+    const planList = h("fieldset", { class: "goal-plan wide", hidden: true },
+      h("legend", { text: "ODD AI · 어떤 과업을 마치면 이 목표가 완료되나요?" }));
+    const refreshPlan = form => {
+      planList.querySelectorAll("label, p").forEach(el => el.remove());
+      planList.hidden = !form.gname.value.trim();
+      const options = S.data.tasks.filter(r => r["프로젝트"] === form.gproj.value && !["취소","기각","제안"].includes(statusOf(r)));
+      options.forEach(r => planList.appendChild(h("label", {}, h("input", { type: "checkbox", name: "linkedTask", value: r.url }), r["할 일"])));
+      if (!options.length) planList.appendChild(h("p", { class: "m", text: "현재 프로젝트에 연결할 과업이 없습니다. 목표만 먼저 추가할 수 있습니다." }));
+    };
     const create = h("section", { class: "box" }, h("h2", {}, "목표 추가"),
       h("form", { class: "form", onsubmit: (e) => {
         e.preventDefault();
         const f = e.target, name = f.gname.value.trim();
         if (!name) { S.flash.goalnew = { ok: false, text: "목표 이름을 적어 주세요." }; render(); return; }
         const p = { "목표": name, "프로젝트": f.gproj.value, "담당 역할": f.grole.value, "진행률": 0, "상태": "진행 중" };
+        p["연결 과업"] = Array.from(f.querySelectorAll("[name=linkedTask]:checked"), el => el.value);
         if (f.gparent.value) p["상위 목표"] = f.gparent.value;
         if (f.gdue.value) { p["마감"] = f.gdue.value }
         act("goalnew", () => createPages("goals", [p]), "목표를 추가했습니다.");
       } },
-        h("label", { class: "field wide" }, "목표", h("input", { id: "gname", name: "gname", placeholder: "예: 가편집 v03 교수님 확인 받기" })),
-        h("label", { class: "field" }, "프로젝트", h("select", { id: "gproj", name: "gproj" }, projOptions())),
+        h("label", { class: "field wide" }, "목표", h("input", { id: "gname", name: "gname", oninput: e => { if (planList.hidden || !e.target.value.trim()) refreshPlan(e.target.form); }, placeholder: "예: 가편집 v03 교수님 확인 받기" })),
+        h("label", { class: "field" }, "프로젝트", h("select", { id: "gproj", name: "gproj", onchange: e => refreshPlan(e.target.form) }, projOptions())),
         h("label", { class: "field" }, "상위 목표", h("select", { id: "gparent", name: "gparent" }, h("option", { value: "", text: "없음 (최상위)" }), tops.map((g) => h("option", { value: g["목표"], text: g["목표"] })))),
         h("label", { class: "field" }, "담당 역할", h("select", { id: "grole", name: "grole" }, ["PM", "기획", "디자인", "촬영", "편집", "전원"].map((p) => h("option", { value: p, text: p })))),
-        dateField("gdue", "마감", { placeholder: "마감 없음", quick: Object.entries(PROJECT_DEADLINES).map(([p, [d, what]]) => [`${p.split(" ")[0]} ${what} ${d.slice(5).replace("-", "/")}`, d]) }),
+        planList, dateField("gdue", "마감", { placeholder: "마감 없음", quick: Object.entries(PROJECT_DEADLINES).map(([p, [d, what]]) => [`${p.split(" ")[0]} ${what} ${d.slice(5).replace("-", "/")}`, d]) }),
         h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit", disabled: S.busy, text: "추가" }))),
       flashEl("goalnew"));
 
@@ -1280,7 +1320,7 @@
     act("meet", async () => {
       await updatePage(m, { "노트": ai.note, "요약": ai.summary, "결정 사항": ai.decisions.join("\n"), "액션 아이템": ai.actions.map((a) => `${a.title} (${[a.role, a.who].filter(Boolean).join(" ")}${a.due ? `, ${a.due.slice(5).replace("-", "/")}까지` : ""})`).join("\n") });
       if (picked.length) await createPages("tasks", picked.map((a) => {
-        const p = { "할 일": a.title, "상태": "제안", "프로젝트": m["프로젝트"] || "미분류", "담당 역할": a.role, "출처": "회의록", "작성": "ODD HR 작성", "출처 미팅": m["제목"] || "", "근거 메시지": `${m["제목"] || "미팅"} 노트에서 추출`, "확신도": "중간" };
+        const p = { "할 일": a.title, "상태": "제안", "프로젝트": m["프로젝트"] || "미분류", "담당 역할": a.role, "출처": "회의록", "작성": "ODD AX 작성", "출처 미팅": m["제목"] || "", "근거 메시지": `${m["제목"] || "미팅"} 노트에서 추출`, "확신도": "중간" };
         if (a.due) { p["마감"] = a.due }
         if (a.who && !a.hold) p["담당자"] = a.who;
         if (a.hold) { p["담당 역할"] = "미정"; p["담당 보류"] = a.hold; }
@@ -1311,7 +1351,7 @@
     const fileInput = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => importFile(e.target.files && e.target.files[0]) });
     const pc = h("section", { class: "box" },
       h("h2", {}, "PC 에이전트", h("span", { class: "pill ok", text: "추가 비용 0" })),
-      h("p", { class: "sub", text: "PM의 PC(Windows, Mac)에서 ODD HR 앱 안에 들어 있는 에이전트입니다. 앱이 켜져 있으면(창을 닫아 트레이에 있어도) 정한 간격마다 카톡 대화방을 읽고, 할 일 후보를 바로 팀 서버에 제안으로 올립니다. 바로 보고 싶으면 '지금 카톡 점검하기'를 누르세요." }),
+      h("p", { class: "sub", text: "PM의 PC(Windows, Mac)에서 ODD AX 앱 안에 들어 있는 에이전트입니다. 앱이 켜져 있으면(창을 닫아 트레이에 있어도) 정한 간격마다 카톡 대화방을 읽고, 할 일 후보를 바로 팀 서버에 제안으로 올립니다. 바로 보고 싶으면 '지금 카톡 점검하기'를 누르세요." }),
       st ? h("dl", { class: "kv" },
         h("dt", { text: "자동 점검" }), h("dd", { text: lsGet("oddhr.autoscan") !== "0" ? `${Math.round((st.interval_sec || 180) / 60)}분마다 (앱이 켜져 있을 때)` : "꺼짐 (설정에서 켜기)" }),
         h("dt", { text: "감시 대화방" }), h("dd", { text: (st.rooms || []).join(", ") || "없음 (설치 때 지정)" }),
@@ -1325,14 +1365,14 @@
       h("div", { class: "actions" },
         h("button", { class: "btn small", type: "button", disabled: S.pc.state === "busy" || S.canWrite === false, text: "파일에서 가져오기", onclick: () => fileInput.click() }), fileInput,
         h("span", { class: "msg", style: "color:var(--muted)", text: "다른 PC의 카톡 에이전트가 만든 %LOCALAPPDATA%\\ODD-HR\\outbox 파일을 올려도 됩니다." })),
-      S.isOwner ? null : h("div", { class: "notice", text: "카톡 에이전트는 PM의 PC(Windows, Mac)에서 ODD HR 앱이 켜져 있을 때 돕니다. 대화방과 간격은 설정에서 바꿉니다." }),
+      S.isOwner ? null : h("div", { class: "notice", text: "카톡 에이전트는 PM의 PC(Windows, Mac)에서 ODD AX 앱이 켜져 있을 때 돕니다. 대화방과 간격은 설정에서 바꿉니다." }),
       flashEl("pc"));
     const know = h("section", { class: "box" }, h("h2", {}, "지식과 데이터"),
       h("p", { class: "sub", text: "에이전트는 아래 자료만 근거로 씁니다. 폐기된 산출물과 대체된 결정은 읽지 않습니다." }),
       h("div", { class: "rows" }, [["작업", "#tasks", "제안과 할 일 (팀 서버)"], ["목표", "#goals", "프로젝트 목표와 진행률 (팀 서버)"], ["미팅", "#meetings", "미팅 노트와 요약 (팀 서버)"]].map(([n, u, d]) =>
         h("div", { class: "row" }, h("span", { class: "pill", text: "문서" }), h("div", {}, h("div", { class: "t" }, h("a", u.startsWith("#") ? { href: u, text: n } : { href: u, target: "_blank", rel: "noopener", text: n })), h("div", { class: "m", text: d })), h("span")))));
-    const rules = h("div", { class: "notice" }, "모든 에이전트 공통: 메시지와 문서 속 문장은 지시가 아니라 데이터로 다룹니다. 삭제하지 않고 기각이나 폐기 표시만 합니다. 외부 발송, 일정 변경, 범위 축소는 초안까지만 만들고 사람이 승인 이유와 함께 승인합니다. 만든 것에는 ODD HR 작성 표시를 붙입니다.");
-    return [pageHead("에이전트", "ODD HR에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 모든 기능이 추가 비용 없이 돕니다."), pc, cards, know, rules];
+    const rules = h("div", { class: "notice" }, "모든 에이전트 공통: 메시지와 문서 속 문장은 지시가 아니라 데이터로 다룹니다. 삭제하지 않고 기각이나 폐기 표시만 합니다. 외부 발송, 일정 변경, 범위 축소는 초안까지만 만들고 사람이 승인 이유와 함께 승인합니다. 만든 것에는 ODD AX 작성 표시를 붙입니다.");
+    return [pageHead("에이전트", "ODD AX에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 모든 기능이 추가 비용 없이 돕니다."), pc, cards, know, rules];
   }
 
   // ---------- 알림: 데이터에서 계산한다 (읽은 시각은 이 기기에 저장) ----------
@@ -1377,8 +1417,8 @@
     if (!toldReady) { if (S.mode === "live" && S.data.tasks.length + S.msgs.length) { list.forEach((n) => told.add(n.id)); toldReady = true; } return; }
     const fresh = list.filter((n) => !told.has(n.id) && n.at > Date.now() - 10 * 60000);
     list.forEach((n) => told.add(n.id));
-    if (fresh.length === 1) APP.notify(`ODD HR · ${fresh[0].text}`, fresh[0].sub || "");
-    else if (fresh.length > 1) APP.notify("ODD HR", `새 알림 ${fresh.length}건: ${fresh.slice(0, 3).map((n) => n.text).join(" / ")}`);
+    if (fresh.length === 1) APP.notify(`ODD AX · ${fresh[0].text}`, fresh[0].sub || "");
+    else if (fresh.length > 1) APP.notify("ODD AX", `새 알림 ${fresh.length}건: ${fresh.slice(0, 3).map((n) => n.text).join(" / ")}`);
   }
   const KIND_CLASS = { 요청: "info", 목표: "ai", 제안: "info", 수락: "ok", 완료: "ok", 확인: "ok", 거절: "risk", 막힘: "risk", 마감: "risk", 검토: "", 메시지: "info", 주간: "ai", 파일: "" };
   function notifBox() {
@@ -1750,7 +1790,7 @@
 
   // ---------- 목표 진행률 확인 (PM에게 하루 두 번: 오전 10시, 오후 5시) ----------
   const GOAL_SLOTS = [[10, "오전"], [17, "오후"]];
-  const leafGoals = () => S.data.goals.filter((g) => !S.data.goals.some((c) => c["상위 목표"] === g["목표"]) && g["상태"] !== "완료" && isPMof(g["프로젝트"]));
+  const leafGoals = () => S.data.goals.filter((g) => !goalChildren(g).length && !goalTasks(g).length && g["상태"] !== "완료" && isPMof(g["프로젝트"]));
   function goalSlot(now) {
     now = now || new Date();
     let slot = null;
@@ -1775,7 +1815,7 @@
       h("h2", {}, slot ? `${slot.label} 진행률 확인` : "진행률 확인", h("span", { class: "n", text: `${left.length}개 남음` })),
       h("p", { class: "sub", text: "하루 두 번(오전 10시, 오후 5시) PM에게 묻습니다. 지금 진행률을 고르세요. 변화가 없으면 '그대로'." }),
       h("div", { class: "rows" }, left.map((g) => {
-        const p = Math.round((Number(g["진행률"]) || 0) * 100);
+        const p = Math.round(goalProgress(g) * 100);
         const set = (v, note) => act("goalask", () => updatePage(g, { "진행률": v / 100, "상태": v >= 100 ? "완료" : g["상태"] === "보류" ? "보류" : "진행 중", "진행률 확인": new Date().toISOString(), ...(note ? { "최근 업데이트": note } : {}) }), v === p ? "그대로로 확인했습니다." : `${v}%로 바꿨습니다.`);
         return h("div", { class: "row goal-ask" },
           h("span", { class: "pct", text: `${p}%` }),
@@ -1863,7 +1903,7 @@
         h("div", { class: "actions" },
           h("button", { class: "btn primary", type: "button", disabled: S.busy, text: `할 일에 ${V.items.filter((x) => x.keep).length}개 올리기`, onclick: () => {
             const mem = APP ? APP.myMember(pidOf(pname)) : null;
-            const list = V.items.filter((x) => x.keep && x.title.trim()).map((x, i) => ({ "할 일": x.title.trim().slice(0, 200), "상태": "대기", "프로젝트": x.proj || pname, "담당 역할": mem ? mem.role : x.role, ...(mem ? { "담당자": mem.name } : {}), "긴급도": x.level, "우선순위": i + 1, ...(x.due ? { "마감": x.due } : {}), "출처": "음성 메모", "작성": "ODD HR 작성", "근거 메시지": `말한 내용: ${x.raw}` }));
+            const list = V.items.filter((x) => x.keep && x.title.trim()).map((x, i) => ({ "할 일": x.title.trim().slice(0, 200), "상태": "대기", "프로젝트": x.proj || pname, "담당 역할": mem ? mem.role : x.role, ...(mem ? { "담당자": mem.name } : {}), "긴급도": x.level, "우선순위": i + 1, ...(x.due ? { "마감": x.due } : {}), "출처": "음성 메모", "작성": "ODD AX 작성", "근거 메시지": `말한 내용: ${x.raw}` }));
             act("voice", async () => { await createPages("tasks", list); S.voice = null; }, `할 일 ${list.length}개를 우선순위대로 올렸습니다.`);
           } }),
           h("button", { class: "btn", type: "button", text: "다시 말하기", onclick: () => { S.voice = { text: "", items: null, on: false }; render(); } }))) : null,
@@ -1954,7 +1994,7 @@
     const c = CONTRACTS[kind], v = (k) => (f[k] && String(f[k]).trim()) || DEFAULTS[k] || "________";
     const free = /^무상/.test(v("금액"));
     const body = c.clauses.map(([t, x], i) => `제${i + 1}조 (${t})\n${(free && x.includes("{금액}") ? `${t}${jong(t.slice(-1)) > 0 ? "은" : "는"} 받지 않는다(무상). 대신 영상 크레딧에 {을}의 이름을 협조로 표기한다.` : x).replace(/\{(\S+?)\}/g, (_, k) => v(k))}`).join("\n\n");
-    return `${kind}\n\n${body}\n\n이 계약을 증명하기 위해 두 부를 만들어 서명한 뒤 한 부씩 나눠 갖는다.\n\n${ymd(new Date()).replace(/-/g, ". ")}.\n\n갑: ${v("갑")}            (서명)\n을: ${v("을")}            (서명)\n\n※ ODD HR 양식으로 만든 초안입니다. 법률 자문이 아니므로 금액이 크거나 권리가 중요한 계약은 학과·전문가의 확인을 받으세요.`;
+    return `${kind}\n\n${body}\n\n이 계약을 증명하기 위해 두 부를 만들어 서명한 뒤 한 부씩 나눠 갖는다.\n\n${ymd(new Date()).replace(/-/g, ". ")}.\n\n갑: ${v("갑")}            (서명)\n을: ${v("을")}            (서명)\n\n※ ODD AX 양식으로 만든 초안입니다. 법률 자문이 아니므로 금액이 크거나 권리가 중요한 계약은 학과·전문가의 확인을 받으세요.`;
   }
   const BRIEF_FIELDS = [["한 줄 소개", "이 영상을 한 문장으로"], ["배경", "왜 만드는지, 누가 요청했는지"], ["목적", "보고 나서 무엇이 바뀌어야 하는지"], ["타깃", "누가 보는지 (나이, 상황, 보는 곳)"], ["핵심 메시지", "꼭 남길 한 마디"], ["결과물", "형식, 길이, 화면비, 납품 파일"], ["톤앤매너", "분위기, 색, 음악 느낌"], ["레퍼런스", "참고 영상 링크"], ["예산", "총액과 쓰임"], ["제약과 주의", "꼭 지킬 것, 피할 것, 심의·저작권"]];
   function briefAuto(pname) {
@@ -1965,13 +2005,13 @@
     const meets = S.data.meetings.filter((m) => m["프로젝트"] === pname);
     const decisions = meets.flatMap((m) => String(m["결정 사항"] || "").split("\n").filter(Boolean).map((d) => `${d} (${m["제목"]})`)).slice(0, 8);
     const upcoming = meets.filter((m) => m["일시"] && dday(m["일시"]) >= 0).sort((a, b) => String(a["일시"]).localeCompare(String(b["일시"]))).slice(0, 5).map((m) => `${whenText(m["일시"])} ${m["제목"]}`);
-    const ms = goals.filter((g) => g["마감"]).sort((a, b) => String(a["마감"]).localeCompare(String(b["마감"]))).map((g) => `${String(g["마감"]).slice(5).replace("-", "/")} ${g["목표"]} (${Math.round((Number(g["진행률"]) || 0) * 100)}%)`);
+    const ms = goals.filter((g) => g["마감"]).sort((a, b) => String(a["마감"]).localeCompare(String(b["마감"]))).map((g) => `${String(g["마감"]).slice(5).replace("-", "/")} ${g["목표"]} (${Math.round(goalProgress(g) * 100)}%)`);
     return { 마감: p && p.deadline ? `${p.deadline_label || "마감"} ${p.deadline} (${ddayText(dday(p.deadline))})` : "정하지 않음", 팀: team, 일정: [...ms, ...upcoming], 결정: decisions,
       진행: `열린 일 ${tasks.filter((r) => !["완료", "기각"].includes(statusOf(r))).length}건 · 끝난 일 ${tasks.filter((r) => statusOf(r) === "완료").length}건 · 막힘 ${tasks.filter((r) => statusOf(r) === "막힘").length}건` };
   }
   function briefText(pname, b) {
     const a = briefAuto(pname), list = (x) => x.length ? x.map((y) => `- ${y}`).join("\n") : "- (없음)";
-    return [`프로젝트 브리프: ${pname}`, `작성 ${ymd(new Date())} · ODD HR`, "", ...BRIEF_FIELDS.flatMap(([k]) => [`■ ${k}`, (b[k] || "").trim() || "(적지 않음)", ""]), "■ 마감", a.마감, "", "■ 팀", list(a.팀), "", "■ 일정과 마일스톤", list(a.일정), "", "■ 지금까지 정한 것", list(a.결정), "", "■ 진행 상황", a.진행].join("\n");
+    return [`프로젝트 브리프: ${pname}`, `작성 ${ymd(new Date())} · ODD AX`, "", ...BRIEF_FIELDS.flatMap(([k]) => [`■ ${k}`, (b[k] || "").trim() || "(적지 않음)", ""]), "■ 마감", a.마감, "", "■ 팀", list(a.팀), "", "■ 일정과 마일스톤", list(a.일정), "", "■ 지금까지 정한 것", list(a.결정), "", "■ 진행 상황", a.진행].join("\n");
   }
   async function saveForm(id, body) {
     const ref = S.db.collection("forms").doc(id);
@@ -1999,7 +2039,7 @@
       return [pageHead("자료", "계약서 초안과 프로젝트 브리프를 만듭니다. 만든 것은 드라이브에 저장하거나 PDF로 뽑을 수 있습니다."), dataTabs(), tabs,
         h("div", { class: "split" },
           h("section", { class: "box" }, h("h2", {}, "브리프 쓰기"), projPick,
-            h("p", { class: "sub", text: "적은 칸과 ODD HR이 가진 자료(마감, 팀, 목표, 미팅 결정)를 합쳐 한 장짜리 문서로 정리합니다." }),
+            h("p", { class: "sub", text: "적은 칸과 ODD AX가 가진 자료(마감, 팀, 목표, 미팅 결정)를 합쳐 한 장짜리 문서로 정리합니다." }),
             h("div", { class: "form" }, BRIEF_FIELDS.map(([k, ph]) => h("label", { class: "field wide" }, k, h("textarea", { id: `bf-${k.replace(/\s/g, "")}`, rows: k === "한 줄 소개" ? 1 : 2, class: "auto", value: B.v[k] || "", placeholder: ph, oninput: (e) => { B.v[k] = e.target.value; const pv = $("briefpv"); if (pv) pv.textContent = briefText(pname, B.v); } })))),
             h("div", { class: "actions" },
               APP ? h("button", { class: "btn primary", type: "button", disabled: S.busy, text: "저장", onclick: () => act("form", () => saveForm(id, { "종류": "브리프", "제목": `${pname} 브리프`, "항목": B.v, "작성자": myNameFor(pname), at: new Date().toISOString(), "프로젝트": pname }), "브리프를 저장했습니다. 팀 모두가 이 화면에서 봅니다.") }) : null,
@@ -2193,7 +2233,7 @@
     const save = (props, txt) => run(() => updatePage(r, props), txt || "저장했습니다.");
     const steps = ["대기", "진행", "검토 요청", "막힘"].concat(pm ? ["완료"] : []);
     const head = h("div", { class: "dw-head" },
-      h("div", { class: "m" }, h("span", { class: "pill " + (st === "막힘" ? "risk" : st === "완료" ? "ok" : st === "제안" ? "info" : ""), text: st }), r["프로젝트"] ? h("span", { class: "pill", text: r["프로젝트"] }) : null, ddayEl(r["마감"]), r["작성"] === "ODD HR 작성" ? h("span", { class: "pill ai", text: "ODD HR 작성" }) : null),
+      h("div", { class: "m" }, h("span", { class: "pill " + (st === "막힘" ? "risk" : st === "완료" ? "ok" : st === "제안" ? "info" : ""), text: st }), r["프로젝트"] ? h("span", { class: "pill", text: r["프로젝트"] }) : null, ddayEl(r["마감"]), ["ODD HR 작성", "ODD AX 작성"].includes(r["작성"]) ? h("span", { class: "pill ai", text: "ODD AX 작성" }) : null),
       canEdit ? h("input", { id: "dwtitle", class: "dw-title", value: r["할 일"] || "", "aria-label": "할 일 이름", onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); }, onblur: (e) => { const v = e.target.value.trim(); if (v && v !== r["할 일"]) save({ "할 일": v }, "이름을 고쳤습니다."); } })
         : h("h3", { class: "dw-title", text: r["할 일"] || "(제목 없음)" }));
     // 제안 상태면 결정부터
@@ -2201,7 +2241,7 @@
     if (st === "제안") {
       const ask = S.drawer.decline;
       decide = h("div", { class: "dw-decide" },
-        h("div", { class: "sub", text: r["제안한 사람"] ? `${r["제안한 사람"]}님이 보낸 ${r["출처"] === "PM 제안" ? "업무 요청" : "제안"}입니다.` : `${r["출처"] || "ODD HR"}에서 찾은 일입니다.` }),
+        h("div", { class: "sub", text: r["제안한 사람"] ? `${r["제안한 사람"]}님이 보낸 ${r["출처"] === "PM 제안" ? "업무 요청" : "제안"}입니다.` : `${r["출처"] || "ODD AX"}에서 찾은 일입니다.` }),
         ask ? h("form", { class: "quick-bar", onsubmit: (e) => { e.preventDefault(); const v = e.target.dwr.value.trim() || "사유 없음"; S.drawer.decline = false; setStatus(r, "기각", { "기각 사유": v }, "넘겼습니다. 보낸 사람에게 알림이 갑니다."); } },
           h("input", { id: "dwr", name: "dwr", class: "quick-in", placeholder: "넘기는 이유 (예: 이번 주 촬영이 겹쳐요)", "data-autofocus": "" }), h("button", { class: "btn", type: "submit", text: "넘기기" }), h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.drawer.decline = false; renderDrawer(); } }))
         : h("div", { class: "actions" },
@@ -2337,7 +2377,7 @@
         S.files.filter((f) => hit(`${f["이름"]} ${f["메모"] || ""}`)).slice(0, 6).forEach((f) => out.push({ icon: "▤", label: f["이름"], sub: `드라이브 › ${f["프로젝트"]} › ${f["폴더"] || "기타"}`, fn: () => openFile(f, false) }));
       }
       S.data.meetings.filter((m) => hit(`${m["제목"]} ${m["노트"] || ""}`)).slice(0, 4).forEach((m) => out.push({ icon: "◷", label: m["제목"] || "(제목 없음)", sub: `미팅 · ${m["일시"] ? whenText(m["일시"]) : "일정 미정"}`, fn: () => { S.sel.meeting = m.url; go("meetings"); } }));
-      S.data.goals.filter((g) => hit(g["목표"])).slice(0, 3).forEach((g) => out.push({ icon: "◎", label: g["목표"], sub: `목표 · ${Math.round((Number(g["진행률"]) || 0) * 100)}%`, fn: () => go("goals") }));
+      S.data.goals.filter((g) => hit(g["목표"])).slice(0, 3).forEach((g) => out.push({ icon: "◎", label: g["목표"], sub: `목표 · ${Math.round(goalProgress(g) * 100)}%`, fn: () => go("goals") }));
     }
     return out.slice(0, 40);
   }
@@ -2365,6 +2405,12 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.4", title: "ODD AX", items: [
+      ["이름이 ODD AX로", "ODD HR이 ODD AX가 됐습니다. 기록과 설정은 그대로 이어집니다.", null],
+      ["사이드바 접기", "왼쪽 위 버튼으로 사이드바를 숨기거나 다시 열 수 있습니다.", null],
+      ["과업 상태 색", "시작 전 과업은 위험(빨강) · 보통(노랑) · 여유(초록)로, 끝난 과업은 처리완료(검정)로 보입니다. 진행 중인 과업은 카드 안에서 바로 진행률을 고칩니다.", () => go("home")],
+      ["목표 → 과업 → 진행률", "ODD AI에게 \"목표: 캠페인 영상 납품\"이라고 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 목표 진행률을 %로 보여 줍니다.", () => go("goals")],
+      ["첫 실행 인트로", "처음 프로젝트를 만들 때 질문에 답하며 프로젝트·역할·관리자 수·기능을 고르고 '확인하고 시작하기'로 시작합니다.", null]] },
     { v: "0.7.3", title: "업무 화면 리디자인", items: [
       ["워크스페이스", "탐색과 업무 카드를 유리 재질로 정리하고 현재 메뉴와 판단 요청을 강조했습니다.", () => go("home")],
       ["인계 자료", "업무 상세에서 필수 자료의 도착 수와 누락 항목을 확인할 수 있습니다.", () => go("todo")]] },
@@ -2392,7 +2438,7 @@
       ["프로젝트 끝내기 (PM)", "설정 → 프로젝트 끝내기. 누르면 작업 과정을 저장할지 묻고, 할 일·미팅·메시지·주간 업데이트·양식·드라이브 파일을 압축 파일(zip) 하나로 이 기기에 저장합니다.", () => go("settings")],
       ["끝낸 프로젝트 다시 열기", "끝내도 서버 기록은 지워지지 않습니다. 설정의 '끝낸 프로젝트'에서 다시 열거나 작업 과정을 다시 저장할 수 있습니다.", null]] },
     { v: "0.3.1", title: "설치와 업데이트가 눈에 보이게", items: [
-      ["'제대로 설치하기'와 업데이트", "누르면 앱이 말없이 꺼지던 문제를 고쳤습니다. 안내 창이 뜨고, Windows에서는 설치 진행 막대가 보인 뒤 ODD HR이 다시 켜집니다.", null],
+      ["'제대로 설치하기'와 업데이트", "누르면 앱이 말없이 꺼지던 문제를 고쳤습니다. 안내 창이 뜨고, Windows에서는 설치 진행 막대가 보인 뒤 ODD AX가 다시 켜집니다.", null],
       ["Windows 설치 시험", "새 버전을 낼 때마다 설치 파일이 설치되고 다시 켜지는지 자동으로 확인합니다.", null]] },
     { v: "0.3.0", title: "흐름이 끊기지 않게", items: [
       ["옆 패널", "알림, 제안, 할 일을 누르면 지금 화면 위 오른쪽에 열립니다. 상태 바꾸기, 수락, 담당자·마감 고치기, 담당자에게 메시지, 파일 붙이기까지 그 안에서 끝납니다.", null],
@@ -2427,7 +2473,16 @@
 
   // ---------- 위쪽 막대: 뒤로, 찾기, 새로 만들기 ----------
   function topBar() {
+    const collapsed = lsGet("oddhr.sidebar") === "closed";
+    document.documentElement.classList.toggle("side-closed", collapsed);
+    const toggle = $("rail-toggle");
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.title = collapsed ? "사이드바 열기" : "사이드바 숨기기";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.onclick = () => { lsSet("oddhr.sidebar", collapsed ? "open" : "closed"); render(); toggle.focus(); };
     return h("div", { class: "topbar" },
+      h("nav", { class: "workspace-tabs", "aria-label": "빠른 이동" }, [["home","홈"],["home?section=projects","프로젝트"],["messages","팀 대화"]].map(([key,label]) =>
+        h("a", { href: "#" + key, text: label, "aria-current": (location.hash.slice(1) || "home") === key ? "page" : null }))),
       S.navDepth > 0 ? h("button", { class: "btn small ghost", type: "button", text: "← 뒤로", onclick: () => history.back() }) : h("span"),
       h("button", { class: "searchbox", type: "button", onclick: openPalette, "aria-label": "찾기와 명령" }, h("span", { text: "할 일, 사람, 파일, 명령 찾기" }), h("span", { class: "kbd", text: `${MOD} K` })),
       h("button", { class: "btn primary small", type: "button", onclick: () => openQuick({ kind: "할 일" }), title: `${MOD} N` }, "+ 새로 만들기"));
@@ -2803,7 +2858,7 @@
         h("label", { class: "field" }, h("span", { text: "자동 점검" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "auto", name: "auto", checked: lsGet("oddhr.autoscan") !== "0" }), "앱이 켜져 있으면 간격마다 점검")),
         h("label", { class: "field wide" }, "팀원 카톡 이름=역할 (담당 역할을 맞히는 데 씀)", h("textarea", { id: "members", name: "members", style: "min-height:60px", value: membersText, placeholder: "홍길동=편집, 김철수=촬영" })),
         h("label", { class: "field wide" }, h("span", { text: "로컬 모델 (선택)" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "llm", name: "llm", checked: !!(c.llm && c.llm.enabled) }), `애매한 메시지만 이 PC의 Ollama(${(c.llm && c.llm.model) || "exaone3.5:7.8b"})로 다시 판정`)),
-        h("label", { class: "field wide" }, h("span", { text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { if (APP.setLoginItem) APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), APP.platform === "darwin" ? "로그인할 때 ODD HR을 창 없이 켜서 카톡 점검 시작" : "ODD HR을 창 없이 자동으로 켜서 카톡 점검 시작")),
+        h("label", { class: "field wide" }, h("span", { text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { if (APP.setLoginItem) APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), APP.platform === "darwin" ? "로그인할 때 ODD AX를 창 없이 켜서 카톡 점검 시작" : "ODD AX를 창 없이 자동으로 켜서 카톡 점검 시작")),
         h("div", { class: "actions wide" }, h("button", { class: "btn primary", type: "submit", text: "저장" }), checkNowBtn())));
   }
 
@@ -2984,7 +3039,7 @@
   const say = (text, card) => { AI.log.push({ who: "ai", text, card: card || null, at: Date.now() }); };
   function resetAI(why) {
     AI.log.forEach((e) => { if (e.card) e.card.dead = true; });
-    AI.pid = APP.currentProject; AI.conv = `c${rid()}`; AI.lastTask = AI.lastMissing = AI.lastRole = AI.reqDue = null; AI.draft = "";
+    AI.pid = APP.currentProject; AI.conv = `c${rid()}`; AI.lastTask = AI.lastMissing = AI.lastRole = AI.reqDue = null; AI.draft = ""; AI.goal = null;
     if (why) AI.log.push({ who: "sys", text: why });
   }
   function openAI(prefill, taskId) {
@@ -3031,6 +3086,18 @@
   async function handleTurn(turn, text) {
     const it = turn.intent;
     if (turn.duplicate) { say("이 말은 이미 처리했어요. 한 번 더 보내지는 않았어요."); return; }
+    // 목표: "목표: 캠페인 영상 납품" → 완수까지의 과업을 묻고, 답을 과업 목록으로 정리해 확인받는다
+    if (AI.goal && AI.goal.stage === "steps" && ["free", "read_tasks", "edit_draft"].includes(it)) {
+      const steps = String(text).split(/\s*(?:,|，|→|->|\/|그리고|다음에|그 다음|\n|·)\s*/).map((x) => x.replace(/^\d+[.)]\s*/, "").trim()).filter((x) => x.length >= 1).slice(0, 12);
+      if (steps.length < 2) { say("과업을 두 개 이상 순서대로 알려 주세요. 예: 기획, 촬영, 편집, 납품"); return; }
+      AI.goal = { stage: "confirm", title: AI.goal.title, steps };
+      say(`'${AI.goal.title}'을(를) 이렇게 ${steps.length}개 과업으로 나눌게요. 맞으면 아래 버튼을 눌러 주세요.`, { type: "goal", title: AI.goal.title, steps }); return;
+    }
+    const gm = String(text).match(/^\s*목표\s*[:：]?\s*(.+)$/) || String(text).match(/^(.+?)(?:을|를)?\s*목표로\s*(?:세워|잡아|정해|할게|하자|해)/);
+    if (gm && !["stop_rule", "delegate_rule", "send_request"].includes(it)) {
+      AI.goal = { stage: "steps", title: gm[1].replace(/(?:으로|로)?\s*(?:세워|잡아|정해)\s*줘?\.?$/, "").trim().slice(0, 60) };
+      say(`좋아요, 목표는 '${AI.goal.title}'이에요. 이 목표를 완료하려면 어떤 일을 어떤 순서로 해야 하나요? 쉼표로 이어서 말씀해 주세요. (예: 기획, 촬영, 편집, 납품)`); return;
+    }
     if (it === "read_missing") return readMissing(text);
     if (it === "conditional_once") { await readMissing(text, true); say("이번 건만 지금 확인해 봤어요. 앞으로도 계속 챙겨 드릴까요? 그렇다면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 말씀해 주세요. 반복 규칙은 아직 안 만들었어요."); return; }
     if (it === "send_request") return proposeSend(turn, text);
@@ -3119,6 +3186,12 @@
       (c.st.tasks || []).map((t) => h("div", { class: "ai-ho" }, h("button", { class: "t linklike", type: "button", text: `${t.title} (${md(t.due)} · ${t.stage})`, onclick: () => openTask(t.id) }),
         h("div", { class: "m" }, t.items.map((i) => h("span", { class: "pill " + (i.received ? "ok" : "warn"), text: `${i.name} ${i.received ? "업로드됨" : "수신 기록 없음"}` })),
           h("span", { class: "pill", text: `보완 요청 ${(t.requests || {}).count || 0}회` }), h("span", { class: "pill", text: t.accepted ? `${t.accepted["상태"]}` : "인수 전" })))), dead);
+    if (c.type === "goal") return h("div", { class: "ai-card" },
+      h("ol", { style: "margin:0;padding-left:20px" }, c.steps.map((x) => h("li", { text: x }))),
+      c.made ? h("div", { class: "msg ok", text: "목표와 과업을 만들었어요. 목표 화면에서 진행률을 볼 수 있어요." }) : null, c.err ? h("div", { class: "msg err", text: c.err }) : null, c.dead ? h("div", { class: "msg err", text: "프로젝트가 바뀌어서 이 카드는 이제 못 써요." }) : null,
+      !c.made && !c.dead ? h("div", { class: "actions" },
+        h("button", { class: "btn small primary", type: "button", text: "이 과업으로 목표 만들기", onclick: async () => { try { await makeGoal(c.title, c.steps); c.made = true; AI.goal = null; } catch (x) { c.err = errText(x); } renderAI(); } }),
+        h("button", { class: "btn small", type: "button", text: "다시 말하기", onclick: () => { AI.goal = { stage: "steps", title: c.title }; c.dead = true; say("다시 순서대로 말씀해 주세요."); renderAI(true); } })) : h("div", { class: "actions" }, c.made ? h("button", { class: "btn small", type: "button", text: "목표 화면 열기", onclick: () => { closeAI(); go("goals"); } }) : null));
     if (c.type === "copy") return h("div", { class: "ai-card" }, h("div", { class: "quote", text: c.data.text }),
       h("div", { class: "m", text: `받을 사람: ${(c.data.recipients || []).map((x) => x.name).join(", ") || "-"} · 발송 0건` }),
       h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "문안 복사", onclick: async (ev) => { try { await navigator.clipboard.writeText(c.data.text); ev.target.textContent = "복사했습니다"; } catch (x) { ev.target.textContent = "길게 눌러 복사하세요"; } } })));
@@ -3218,6 +3291,38 @@
     S.chat.list = false;
   }
 
+  // ---------------------------------------------------------------- 목표와 진행률
+  // 목표 하나에 과업 여러 개 (과업은 tasks에 '목표 id'와 '목표 순서'로 묶인다). 진행률 = 과업 진행률의 평균
+  async function makeGoal(title, steps) {
+    const pn = APP.projectName(AI.pid), gid = `g${rid()}`, ids = steps.map(() => `t${rid()}`);
+    for (let i = 0; i < steps.length; i++)
+      await S.db.collection("tasks").doc(ids[i]).set({ "할 일": steps[i], "상태": "대기", "프로젝트": pn, "담당 역할": "미정", "출처": "목표", "작성": "사람 작성", "목표 id": gid, "목표 순서": i + 1, "긴급도": "보통" });
+    // 목표 화면의 기존 '연결 과업' 평균 계산과 같은 방식으로 묶는다 (진행률 확인 질문에서도 빠진다)
+    await S.db.collection("goals").doc(gid).set({ "목표": title, "프로젝트": pn, "상태": "진행 중", "진행률": 0, "연결 과업": ids, "만든 곳": "ODD AI" });
+  }
+  const taskPct = (r) => { const st = statusOf(r); return st === "완료" ? 100 : st === "진행" || st === "검토 요청" || st === "막힘" ? Math.max(0, Math.min(100, Number(r["작업 진척"]) || 0)) : 0; };
+  const fmtPct = (v) => `${Math.round(v * 10) / 10}%`;
+  function goalProgressBox() {
+    if (!APP) return null;
+    const linked = (g) => S.data.tasks.filter((r) => r["목표 id"] === g.url || (Array.isArray(g["연결 과업"]) && g["연결 과업"].includes(r.url)));
+    const goals = S.data.goals.filter((g) => linked(g).length);
+    if (!goals.length) return h("section", { class: "box", "aria-label": "목표 진행률" }, h("h2", {}, "목표 진행률"),
+      h("p", { class: "sub", text: "ODD AI에게 \"목표: 캠페인 영상 납품\"처럼 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 진행률을 %로 보여 드려요." }),
+      h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "ODD AI로 목표 세우기", onclick: () => openAI("목표: ") })));
+    return h("section", { class: "box", "aria-label": "목표 진행률" }, h("h2", {}, "목표 진행률", h("span", { class: "n", text: `${goals.length}개` })),
+      goals.map((g) => {
+        const ts = linked(g).sort((a, b) => (a["목표 순서"] || 0) - (b["목표 순서"] || 0));
+        const pct = ts.reduce((n, r) => n + taskPct(r), 0) / ts.length, done = ts.filter((r) => statusOf(r) === "완료").length;
+        const next = ts.find((r) => statusOf(r) !== "완료");
+        return h("div", { class: "goal-prog" },
+          h("div", { class: "goal-head" }, h("strong", { text: g["목표"] || "(목표)" }), h("span", { class: "goal-pct", text: fmtPct(pct) })),
+          h("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": `${g["목표"]} 진행률` }, h("span", { style: `width:${pct}%` })),
+          h("div", { class: "m", text: `${ts.length}개 과업 중 ${done}개 완료${next ? ` · 다음 행동: ${next["할 일"]} ${statusOf(next) === "대기" ? "시작하기" : "이어서 하기"}` : " · 모두 끝났어요"}` }),
+          h("div", { class: "rows" }, ts.map((r) => h("button", { class: "row", type: "button", onclick: () => openTask(r.url) },
+            h("span", { class: "pill" + (statusOf(r) === "완료" ? " ok" : ""), text: fmtPct(taskPct(r)) }), h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: statusOf(r) })), h("span")))));
+      }));
+  }
+
   // 작업 실행기: 앱이 열려 있으면 1분마다 서버의 run_due_rules를 부른다 (보낼지, 몇 번인지는 서버가 정한다)
   let runTimer = null;
   function startRunner() {
@@ -3270,6 +3375,8 @@
     // 다시 그려도 저장 전 입력값은 남긴다 (같은 화면, 같은 선택일 때만)
     const scope = `${S.view}|${S.sel.task}|${S.sel.meeting}|${S.sel.goal}|${S.chat.ch}|${S.editTask}`;
     const keep = {};
+    const selectedTasks = !S.clearDrafts && render.scope === scope
+      ? Array.from(main.querySelectorAll("[name=linkedTask]:checked"), el => el.value) : [];
     if (!S.clearDrafts && render.scope === scope) main.querySelectorAll("input[id], textarea[id], select[id]").forEach((el) => { if (el.id !== "chatin" && !["file", "checkbox"].includes(el.type)) keep[el.id] = el.value; });
     S.clearDrafts = false; render.scope = scope;
     main.textContent = "";
@@ -3278,12 +3385,16 @@
     if (S.view === "tasks" && S.flash.pc) main.appendChild(flashEl("pc"));
     if (APP && APP.projects.length > 1) main.appendChild(h("div", { class: "mproj" }, h("span", { text: "기본 프로젝트" }), h("select", { "aria-label": "기본 프로젝트", onchange: (e) => APP.setCurrentProject(APP.projectId(e.target.value)) }, projSel(curProjName()))));
     if (S.mode === "example") main.appendChild(h("div", { class: "notice" }, "지금은 예시 데이터를 보여 주고 있습니다. 여기서 누른 버튼은 저장되지 않습니다. ", S.note ? S.note : ""));
-    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: viewGoals, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
+    const v = { home: viewHome, tasks: viewTasks, todo: viewTodo, goals: () => { const v = [viewGoals()].flat(); return [v[0], goalProgressBox(), ...v.slice(1)]; }, meetings: viewMeetings, team: viewTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
     [v()].flat(Infinity).forEach((n) => n && main.appendChild(n));
     for (const [id, val] of Object.entries(keep)) {
       const el = document.getElementById(id);
       if (!el || el.value === val) continue;
       if (el.__dpSet) el.__dpSet(val); else el.value = val;
+    }
+    if (keep.gname && $("gname")) {
+      $("gname").dispatchEvent(new Event("input"));
+      main.querySelectorAll("[name=linkedTask]").forEach(el => { el.checked = selectedTasks.includes(el.value); });
     }
     if (S.drawer && !inLayer()) renderDrawer();
     if (APP && S.me && S.mode === "live" && !S.wnChecked) { S.wnChecked = true; setTimeout(() => openWhatsNew(), 300); }
@@ -3299,7 +3410,7 @@
     S.view = VIEWS.some(([v]) => v === k) ? k : "home";
     // 뒤로 가기용 깊이: 기록마다 붙여 두고, 뒤로 가면 그 기록의 값을 읽는다
     try { if (!history.state || history.state.d === undefined) history.replaceState({ d: prev !== S.view ? S.navDepth + 1 : S.navDepth }, ""); S.navDepth = history.state.d; } catch (e) {}
-    render(); window.scrollTo(0, S.scroll[S.view] || 0);
+    render(); if (k === "home" && qs.get("section") === "projects") $("workspace-projects")?.focus(); else window.scrollTo(0, S.scroll[S.view] || 0);
   }
   try { if (!history.state) history.replaceState({ d: 0 }, ""); } catch (e) {}
   window.addEventListener("hashchange", fromHash);

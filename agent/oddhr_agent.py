@@ -187,7 +187,7 @@ def judge(msg: dict, room: str, cfg: dict, llm: LocalModel | None) -> tuple[str,
         "근거 메시지": f"{msg.get('date', '')} {msg.get('time', '')} {sender}: {msg.get('text', '')}".strip()[:600],
         "확신도": v.confidence,
         "중복 키": dedupe_key(msg),
-        "작성": "ODD HR 작성",
+        "작성": "ODD AX 작성",
         "판정": f"{engine} · {v.reason}",
         "생성": now_iso(),
     }
@@ -217,7 +217,7 @@ def _scan(rooms: list[str] | None, messages_by_room: dict[str, list[dict]] | Non
     cfg = load_config()
     rooms = rooms or cfg.get("rooms") or list((messages_by_room or {}).keys())
     if not rooms:
-        return {"ok": False, "error": "감시할 대화방이 없습니다. ODD HR 앱의 설정 → 카톡 에이전트에서 대화방 이름을 넣고 저장하세요."}
+        return {"ok": False, "error": "감시할 대화방이 없습니다. ODD AX 앱의 설정 → 카톡 에이전트에서 대화방 이름을 넣고 저장하세요."}
     llm = LocalModel(cfg.get("llm"))
     llm = llm if llm.available() else None
     con = connect()
@@ -407,7 +407,7 @@ CONFIG_KEYS = {"rooms", "members", "projects", "llm", "interval_sec", "room_proj
 
 
 def json_command(cmd: str, args: list[str]) -> dict:
-    """ODD HR 앱이 부르는 명령. 결과를 JSON 하나로 돌려준다."""
+    """ODD AX 앱이 부르는 명령. 결과를 JSON 하나로 돌려준다."""
     if cmd == "status":
         return status()
     if cmd == "pending":

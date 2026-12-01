@@ -1,4 +1,4 @@
-# ODD HR 앱
+# ODD AX 앱
 
 팀 AX 데스크톱 앱 (Windows, Mac). 설치와 운영은 [설치-안내.md](설치-안내.md).
 
