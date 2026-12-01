@@ -1,0 +1,63 @@
+name: 검증된 릴리스 웹 배포
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 설치 파일 검증과 Releases 게시를 마친 빌드 실행 번호
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: oddhr-build
+  cancel-in-progress: false
+jobs:
+  web:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: 배포 대상 확인
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.run_id }}
+        run: |
+          [[ "$BUILD_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID" > run.json
+          jq -e '.path == ".github/workflows/build.yml"' run.json
+          echo "sha=$(jq -r .head_sha run.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          name: 검증된-배포-파일
+          path: verified
+      - name: 공개 릴리스와 대조
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$(jq -r .commit verified/downloads.json)" == "$(git rev-parse HEAD)" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" == "v$version" ]]
+          gh release download "v$version" -p SHA256SUMS.txt -D public-sums
+          cmp verified/SHA256SUMS.txt public-sums/SHA256SUMS.txt
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+      - run: DOWNLOADS_DIR=verified npm run web && cd web && sha256sum -c SHA256SUMS.txt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
