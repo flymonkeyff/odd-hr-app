@@ -19,7 +19,7 @@ let bad = 0; const log = (ok, m) => { console.log(`${ok ? "  O" : "  X"} ${m}`);
 const sha = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 const find = (dir, re) => { const out = []; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const p = path.join(d, e.name); if (e.isDirectory() && !/\.app$/.test(e.name)) walk(p); else if (re.test(e.name)) out.push(p); }); walk(dir); return out; };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "oddhr-verify-"));
-const APPFILES = ["app/index.html", "app/desk.js", "app/shim.js", "app/vendor/supabase.js", "main.js", "preload.js", "updater.js"];
+const APPFILES = ["app/fonts/PretendardVariable.woff2", "app/fonts/OFL.txt", "app/index.html", "app/desk.js", "app/shim.js", "app/vendor/supabase.js", "main.js", "preload.js", "updater.js"];
 
 function checkAsar(asarPath, label) {
   const list = asar.listPackage(asarPath).map((x) => x.replace(/\\/g, "/").replace(/^\//, ""));

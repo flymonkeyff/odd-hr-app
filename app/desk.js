@@ -1527,13 +1527,16 @@
   }
   function chatListBox(chs, c, item) {
     item = item || ((ch) => h("button", { class: "row", type: "button", onclick: () => { S.chat.ch = ch.id; S.chat.list = false; render(); } }, h("div", { class: "avatar small" + (ch.uid ? "" : " group"), text: ch.uid ? ch.name.slice(0, 1) : "#" }), h("div", {}, h("div", { class: "t", text: ch.name })), h("span")));
+    if (S.chat.unreadOnly) chs = chs.filter(ch => unreadIn(ch.id) > 0);
     return h("section", { class: "box chat-list" + (S.chat.list === false && (c || S.chat.ch === "gmail") ? " hide-narrow" : "") },
+      h("button", { class: "chip", type: "button", "aria-pressed": String(!!S.chat.unreadOnly), text: "안 읽은 대화", onclick: () => { S.chat.unreadOnly = !S.chat.unreadOnly; render(); } }),
+      S.chat.unreadOnly && !chs.length ? h("p", { class: "m", text: "안 읽은 대화가 없습니다." }) : null,
       h("div", { class: "group-title" }, "프로젝트 전체 메시지"), h("div", { class: "rows" }, chs.filter((x) => x.kind === "프로젝트").map(item)),
       h("div", { class: "group-title" }, "프로젝트 팀별 메시지"),
       teamsOn() ? h("div", { class: "rows" }, chs.filter((x) => x.kind === "팀").map(item)) : h("div", { class: "msg", style: "color:var(--muted)", text: "팀 서버 업데이트(0.6.0) 뒤에 쓸 수 있습니다." }),
       h("div", { class: "group-title" }, "개인 메시지"),
-      chs.some((x) => x.uid) ? h("div", { class: "rows" }, chs.filter((x) => x.uid).map(item)) : h("div", { class: "msg", style: "color:var(--muted)", text: "팀원이 들어오면 개인 메시지를 보낼 수 있습니다." }),
-      APP && APP.gmailAvailable ? [h("div", { class: "group-title" }, "메일"), h("div", { class: "rows" }, h("button", { class: "row", type: "button", "aria-selected": String(S.chat.ch === "gmail"), onclick: () => { S.chat.ch = "gmail"; S.chat.list = false; render(); } },
+      (S.chat.unreadOnly || chs.some((x) => x.uid)) ? h("div", { class: "rows" }, chs.filter((x) => x.uid).map(item)) : h("div", { class: "msg", style: "color:var(--muted)", text: "팀원이 들어오면 개인 메시지를 보낼 수 있습니다." }),
+      !S.chat.unreadOnly && APP && APP.gmailAvailable ? [h("div", { class: "group-title" }, "메일"), h("div", { class: "rows" }, h("button", { class: "row", type: "button", "aria-selected": String(S.chat.ch === "gmail"), onclick: () => { S.chat.ch = "gmail"; S.chat.list = false; render(); } },
         h("div", { class: "avatar small group", "aria-hidden": "true", text: "M" }), h("div", {}, h("div", { class: "t", text: "Gmail" }), h("div", { class: "m", text: APP.gmailToken() ? APP.gmailEmail() || "연결됨" : "구글 로그인으로 연결" })), h("span")))] : null);
   }
   function viewMessages() {
@@ -1550,13 +1553,15 @@
     const left = chatListBox(chs, c, item);
     if (!c) return [pageHead("메시지", ""), left];
     markRead(c);
-    const input = h("textarea", { id: "chatin", class: "quick-in", rows: 1, placeholder: c.uid ? `${c.name}님에게 메시지 (Enter 보내기, Shift+Enter 줄바꿈)` : c.team ? `${c.team}팀에게 (Enter 보내기, Shift+Enter 줄바꿈)` : `${c.name} 전체에게 (Enter 보내기, Shift+Enter 줄바꿈)`, value: S.chat.draft || "",
-      oninput: (e) => { S.chat.draft = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; },
+    const drafts = S.chat.drafts || (S.chat.drafts = new Map());
+    const draftKey = JSON.stringify([S.me, c.pid, c.id]);
+    const input = h("textarea", { id: "chatin", class: "quick-in", rows: 1, placeholder: c.uid ? `${c.name}님에게 메시지 (Enter 보내기, Shift+Enter 줄바꿈)` : c.team ? `${c.team}팀에게 (Enter 보내기, Shift+Enter 줄바꿈)` : `${c.name} 전체에게 (Enter 보내기, Shift+Enter 줄바꿈)`, value: drafts.get(draftKey) || "",
+      oninput: (e) => { drafts.set(draftKey, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; },
       onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
     const send = async () => {
       const v = input.value.trim(); if (!v || S.chat.sending) return;
-      S.chat.sending = true; input.value = ""; S.chat.draft = "";
-      try { await sendMsg(c, v); S.flash.chat = null; } catch (e) { input.value = v; S.flash.chat = { ok: false, text: errText(e) }; }
+      S.chat.sending = true; input.value = ""; drafts.delete(draftKey);
+      try { await sendMsg(c, v); S.flash.chat = null; } catch (e) { if (!drafts.has(draftKey)) drafts.set(draftKey, v); input.value = drafts.get(draftKey); S.flash.chat = { ok: false, text: errText(e) }; }
       S.chat.sending = false; render(); setTimeout(() => { const el = $("chatin"); if (el) el.focus(); const lg = $("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; }, 0);
     };
     const log = h("div", { id: "chatlog", class: "chat-log", role: "log", "aria-live": "polite" }, chatLog(c));
@@ -2360,6 +2365,9 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.3", title: "업무 화면 리디자인", items: [
+      ["워크스페이스", "탐색과 업무 카드를 유리 재질로 정리하고 현재 메뉴와 판단 요청을 강조했습니다.", () => go("home")],
+      ["인계 자료", "업무 상세에서 필수 자료의 도착 수와 누락 항목을 확인할 수 있습니다.", () => go("todo")]] },
     { v: "0.7.2", title: "ODD AI 말투", items: [
       ["더 살가운 ODD AI", "ODD AI가 딱딱한 안내문 대신 부드러운 말투로 답합니다. 팀원에게 가는 보완 요청 문안도 \"올려 주실 수 있을까요?\"처럼 부탁하는 말투로 바뀌었습니다. 보내기는 여전히 카드의 '보내기' 버튼으로만 합니다.", null]] },
     { v: "0.7.1", title: "프로젝트를 만들 때 AX 분야 고르기", items: [
@@ -2921,6 +2929,10 @@
     const acc = r["인수"];
     return h("div", { class: "dw-ho" },
       h("div", { class: "group-title" }, "인계", h("span", { text: `${ho.from_role} → ${ho.to_role}` })), sel,
+      ho.items.length ? h("div", { class: "handoff-progress" },
+        h("span", { text: `인계 자료 ${ho.items.filter(i => i.file).length} / ${ho.items.length} 도착` }),
+        h("div", { class: "handoff-track", "aria-hidden": "true" }, ho.items.map(i =>
+          h("span", { class: i.file ? "received" : "missing" })))) : null,
       h("div", { class: "rows" }, ho.items.map((i) => h("div", { class: "row" },
         h("span", { class: "pill " + (i.file ? "ok" : "warn"), text: i.file ? "업로드됨" : "수신 기록 없음" }),
         h("div", {}, h("div", { class: "t", text: i.name }), i.file ? h("div", { class: "m", text: `${i.file["이름"] || ""} · ${i.file["올린이"] || nameOf(i.file.from)}` }) : null),
@@ -3177,7 +3189,9 @@
       h("div", { class: "m ai-scope", text: `${provider().name} · 읽기와 문안은 바로, 보내기는 카드 확인 후, 반복은 직접 맡기고 버튼으로 켤 때만${AI.lastTask ? ` · 참조 업무: ${AI.lastTask["할 일"]}` : ""}` }),
       h("div", { class: "ai-log", "aria-live": "polite" }, AI.log.length ? AI.log.map((e) => e.who === "sys" ? h("div", { class: "msg", style: "color:var(--muted);text-align:center", text: e.text }) :
         h("div", { class: "bubble-row" + (e.who === "me" ? " mine" : "") }, h("div", { class: "bubble" }, h("div", { class: "txt", text: e.text, style: "white-space:pre-wrap" }), cardEl(e)))) :
-        h("div", { class: "msg", style: "color:var(--muted)", text: "안녕하세요, ODD AI예요. 편하게 물어보세요! 예: \"내일 편집에 뭐가 빠졌어?\"" }),
+        h("div", { class: "actions" }, ["내 업무 뭐 있어?", "내일 인계에 뭐가 빠졌어?"].map(question =>
+          h("button", { type: "button", class: "chip", text: question, onclick: () => { AI.input = question; renderAI(true); } }))),
+
         AI.busy ? h("div", { class: "msg", style: "color:var(--muted)", text: `${AI.busy}…` }) : null),
       h("form", { class: "quick-bar ai-input", onsubmit: (ev) => { ev.preventDefault(); aiSend(); } },
         h("textarea", { id: "oddai-in", class: "quick-in", rows: 1, "aria-label": "ODD AI에게 보낼 말", placeholder: "메시지 (Enter 보내기, Esc 닫기)", value: AI.input, oninput: (ev) => { AI.input = ev.target.value; }, onkeydown: (ev) => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); aiSend(); } } }),
@@ -3256,7 +3270,7 @@
     // 다시 그려도 저장 전 입력값은 남긴다 (같은 화면, 같은 선택일 때만)
     const scope = `${S.view}|${S.sel.task}|${S.sel.meeting}|${S.sel.goal}|${S.chat.ch}|${S.editTask}`;
     const keep = {};
-    if (!S.clearDrafts && render.scope === scope) main.querySelectorAll("input[id], textarea[id], select[id]").forEach((el) => { if (!["file", "checkbox"].includes(el.type)) keep[el.id] = el.value; });
+    if (!S.clearDrafts && render.scope === scope) main.querySelectorAll("input[id], textarea[id], select[id]").forEach((el) => { if (el.id !== "chatin" && !["file", "checkbox"].includes(el.type)) keep[el.id] = el.value; });
     S.clearDrafts = false; render.scope = scope;
     main.textContent = "";
     main.appendChild(topBar());

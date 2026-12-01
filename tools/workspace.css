@@ -1,0 +1,53 @@
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Shared surfaces for the desktop app and mobile web workspace. */
+:root {
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-display: var(--font-body);
+  --glass-face: color-mix(in srgb, var(--bg) 93%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ink) 13%, transparent);
+  --glass-light: inset 0 1px 1px rgba(255,255,255,.34);
+  --glass-depth: var(--glass-light), 0 5px 18px -12px rgba(0,0,0,.32);
+}
+.gate { background: var(--bg); }
+.gate-card, .box, .card, .ax-card, .ai-card, .ai-panel, .chat-list, .dw-ho {
+  background: linear-gradient(155deg, var(--bg), var(--glass-face));
+  border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: var(--glass-depth);
+}
+.gate-card { padding: clamp(20px, 4vw, 38px); }
+.gate-logo { margin-bottom: 6px; }
+.gate h1, .pagehead h1 { letter-spacing: -.045em; }
+.gate h1 { font-size: clamp(25px, 3vw, 33px); }
+.btn, .gate-actions .btn, .chip { border-radius: 999px; }
+.menu a { border-radius: 12px; }
+.menu a::before { background: var(--muted); }
+.menu a[aria-current="page"]::before { background: var(--blue); }
+.box.judge { border-inline-start: 3px solid var(--blue); }
+.ax-card[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.chat-head { padding-bottom: 12px; border-bottom: 1px solid var(--glass-edge); }
+.oddai-fab { background: #151515; border: 1px solid #ffffff4d; }
+.handoff-progress { display: grid; gap: 7px; margin-block: 10px; font-weight: 600; }
+.handoff-track { display: flex; gap: 4px; height: 6px; }
+.handoff-track span { flex: 1; background: var(--fill); border-radius: 6px; }
+.handoff-track .received { background: var(--ink); }
+.handoff-track .missing { background: repeating-linear-gradient(110deg,var(--blue) 0 3px,transparent 3px 6px); }
+@media (min-width: 861px) {
+  nav.side { margin: 10px; height: calc(100vh - 20px); top: 10px; border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: var(--glass-depth); }
+  .topbar { padding-inline: 14px; border-radius: 999px; border: 1px solid var(--glass-edge); box-shadow: var(--glass-depth); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-face: var(--bg); }
+  nav.side, .topbar, .ai-panel, .gate-card { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+:root, :root[data-theme] {
+  --red: #aa3917; --red-text: var(--blue-text); --red-soft: var(--blue-soft);
+  --orange: var(--blue); --orange-text: var(--blue-text); --orange-soft: var(--blue-soft);
+  --yellow-text: var(--ink); --yellow-soft: var(--fill);
+  --green: var(--muted); --green-text: var(--ink); --green-soft: var(--fill);
+  --indigo-text: var(--ink); --indigo-soft: var(--fill);
+}

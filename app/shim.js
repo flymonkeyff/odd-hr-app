@@ -661,7 +661,7 @@
     const role = roleSelect("g-role");
     const m = msgBox();
     const go = el("button", { class: "btn primary", type: "submit", text: "들어가기" });
-    frame("프로젝트 코드로 시작", "PM에게 받은 코드를 넣으면 그 프로젝트로 바로 들어갑니다.",
+    frame("반가워요!", "PM에게 받은 프로젝트 코드와 내 이름을 입력해 팀에 참여하세요.",
       el("form", { class: "gate-form", onsubmit: async (e) => {
         e.preventDefault();
         if (code.value.replace(/[^A-Z0-9]/g, "").length < 11) { m.textContent = "코드 8자리를 모두 넣으세요 (ODD-XXXX-XXXX)."; return; }

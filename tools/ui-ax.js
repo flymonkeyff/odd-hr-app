@@ -120,6 +120,10 @@
     const acc = r["인수"];
     return h("div", { class: "dw-ho" },
       h("div", { class: "group-title" }, "인계", h("span", { text: `${ho.from_role} → ${ho.to_role}` })), sel,
+      ho.items.length ? h("div", { class: "handoff-progress" },
+        h("span", { text: `인계 자료 ${ho.items.filter(i => i.file).length} / ${ho.items.length} 도착` }),
+        h("div", { class: "handoff-track", "aria-hidden": "true" }, ho.items.map(i =>
+          h("span", { class: i.file ? "received" : "missing" })))) : null,
       h("div", { class: "rows" }, ho.items.map((i) => h("div", { class: "row" },
         h("span", { class: "pill " + (i.file ? "ok" : "warn"), text: i.file ? "업로드됨" : "수신 기록 없음" }),
         h("div", {}, h("div", { class: "t", text: i.name }), i.file ? h("div", { class: "m", text: `${i.file["이름"] || ""} · ${i.file["올린이"] || nameOf(i.file.from)}` }) : null),
@@ -376,7 +380,9 @@
       h("div", { class: "m ai-scope", text: `${provider().name} · 읽기와 문안은 바로, 보내기는 카드 확인 후, 반복은 직접 맡기고 버튼으로 켤 때만${AI.lastTask ? ` · 참조 업무: ${AI.lastTask["할 일"]}` : ""}` }),
       h("div", { class: "ai-log", "aria-live": "polite" }, AI.log.length ? AI.log.map((e) => e.who === "sys" ? h("div", { class: "msg", style: "color:var(--muted);text-align:center", text: e.text }) :
         h("div", { class: "bubble-row" + (e.who === "me" ? " mine" : "") }, h("div", { class: "bubble" }, h("div", { class: "txt", text: e.text, style: "white-space:pre-wrap" }), cardEl(e)))) :
-        h("div", { class: "msg", style: "color:var(--muted)", text: "안녕하세요, ODD AI예요. 편하게 물어보세요! 예: \"내일 편집에 뭐가 빠졌어?\"" }),
+        h("div", { class: "actions" }, ["내 업무 뭐 있어?", "내일 인계에 뭐가 빠졌어?"].map(question =>
+          h("button", { type: "button", class: "chip", text: question, onclick: () => { AI.input = question; renderAI(true); } }))),
+
         AI.busy ? h("div", { class: "msg", style: "color:var(--muted)", text: `${AI.busy}…` }) : null),
       h("form", { class: "quick-bar ai-input", onsubmit: (ev) => { ev.preventDefault(); aiSend(); } },
         h("textarea", { id: "oddai-in", class: "quick-in", rows: 1, "aria-label": "ODD AI에게 보낼 말", placeholder: "메시지 (Enter 보내기, Esc 닫기)", value: AI.input, oninput: (ev) => { AI.input = ev.target.value; }, onkeydown: (ev) => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); aiSend(); } } }),

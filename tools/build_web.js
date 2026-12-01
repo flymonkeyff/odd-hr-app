@@ -11,6 +11,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, "vendor"), { recursive: true });
 fs.mkdirSync(path.join(OUT, "icons"), { recursive: true });
 
+fs.cpSync(path.join(APP, "fonts"), path.join(OUT, "fonts"), { recursive: true });
 const copy = (from, to) => fs.copyFileSync(path.join(APP, from), path.join(OUT, to || from));
 ["shim.js", "desk.js", "vendor/supabase.js"].forEach((f) => copy(f));
 // 서버 주소와 공개(anon) 키만 넣는다. 관리자 키는 절대 넣지 않는다.
