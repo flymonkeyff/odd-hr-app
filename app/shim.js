@@ -109,8 +109,29 @@
 
   // ---------------------------------------------------------------- 프로젝트·멤버 기능
   const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw asErr(error); return data; };
-  App.createProject = async ({ name, myName, deadline, label }) => {
+  // AX 분야: 프로젝트를 만들 때 고르는 추천 조합 (팀 화면의 '팀 도구 고르기'도 같은 것을 쓴다)
+  // 역할은 서버가 아는 다섯 가지(PM·기획·디자인·촬영·편집) 안에서 정한다
+  App.axPresets = {
+    "영상 제작팀": { desc: "기획 → 촬영 → 편집 → 검토로 넘어가는 영상 제작", modules: ["stages", "handoff", "messenger", "review", "issues", "briefing"], flow: "편집본 등록 → 검토 요청 카드 → 같은 업무에 승인 이력",
+      handoffs: [{ stage: "기획→촬영", from_role: "기획", to_role: "촬영", required_items: ["승인 콘티", "촬영 리스트"] },
+                 { stage: "촬영→편집", from_role: "촬영", to_role: "편집", required_items: ["원본 영상", "음원", "촬영 노트"] },
+                 { stage: "편집→검토", from_role: "편집", to_role: "PM", required_items: ["편집본", "자막 파일"] }] },
+    "대학 팀플": { desc: "조사 분량을 모아 발표 자료로 합치는 학기 과제", modules: ["stages", "handoff", "meeting", "briefing"], flow: "조사 분량 올림 → 출처 링크 대조 → 팀장 제출 확인",
+      handoffs: [{ stage: "조사→발표", from_role: "기획", to_role: "디자인", required_items: ["출처 링크", "분량 원고"] }] },
+    "고객지원팀": { desc: "문의를 받아 담당을 정하고 답변까지 확인", modules: ["intake", "stages", "handoff", "messenger", "briefing"], flow: "문의 접수 → 중복 후보 검토 → 담당·기한 배정 → 답변 전송 확인",
+      handoffs: [{ stage: "접수→처리", from_role: "PM", to_role: "기획", required_items: ["문의 원문", "고객 정보", "재현 방법"] }] },
+    "캠페인팀": { desc: "브리프에서 시안, 승인, 게시까지", modules: ["stages", "handoff", "messenger", "review", "delivery"], flow: "브리프 → 시안 → 버전별 의견 → 브랜드 승인 → 게시 확인",
+      handoffs: [{ stage: "브리프→시안", from_role: "기획", to_role: "디자인", required_items: ["브리프", "브랜드 가이드"] },
+                 { stage: "시안→게시", from_role: "디자인", to_role: "PM", required_items: ["승인 시안", "게시 문구"] }] }
+  };
+  App.createProject = async ({ name, myName, deadline, label, field }) => {
     const r = await rpc("create_project", { p_name: name, p_my_name: myName, p_deadline: deadline || null, p_label: label || null });
+    const pre = field && App.axPresets[field];
+    if (pre) {
+      // 고른 분야의 도구와 인계 기준만 담는다. 메시지를 보내거나 반복 규칙을 켜지는 않는다
+      try { await rpc("ax_apply", { p_project: r.project_id, p_ax: { modules: pre.modules, handoffs: pre.handoffs, reviewers: [], enabled: true, tz: "Asia/Seoul" } }); r.field = field; }
+      catch (e) { r.axError = e.message; }
+    }
     await loadProjects(); App.setCurrentProject(r.project_id); return r;
   };
   App.joinProject = async ({ code, name, role }) => {
@@ -696,15 +717,30 @@
     const label = el("input", { id: "g-label", placeholder: "예: 편집 완료, 접수 마감", maxlength: "40" });
     const m = msgBox();
     const go = el("button", { class: "btn primary", type: "submit", text: "프로젝트 만들기" });
+    // AX 분야: 맨 처음에 팀 성격을 고르면 그에 맞는 도구와 인계 기준이 담긴다 (나중에 팀 화면에서 바꿀 수 있음)
+    let axField = "";
+    const NAMES = { stages: "단계·역할·마감", handoff: "자료·업무 인계", messenger: "프로젝트 메신저", review: "파일·버전 검토", issues: "이슈·지연 신호", briefing: "진행 브리핑", meeting: "회의·결정 정리", intake: "요청 접수·분류", delivery: "납품·제출 확인" };
+    const about = el("div", { class: "gate-about", id: "g-field-about" });
+    const chips = el("div", { class: "gate-chips", role: "radiogroup", "aria-label": "AX 분야" });
+    const pick = (k) => {
+      axField = k;
+      chips.querySelectorAll("button").forEach((b) => { const on = b.dataset.k === k; b.setAttribute("aria-checked", String(on)); b.tabIndex = on || (!k && b.dataset.k === "") ? 0 : -1; });
+      const p = App.axPresets[k];
+      about.textContent = p ? `${p.desc}. 담는 도구: ${p.modules.map((x) => NAMES[x] || x).join(", ")}. 인계 기준: ${p.handoffs.map((h) => `${h.stage}(${h.required_items.join(", ")})`).join(" · ")}. 고르기만 해서는 메시지나 반복 규칙이 생기지 않고, 만든 뒤 팀 화면에서 바꿀 수 있습니다.`
+        : "고르지 않으면 팀 도구 없이 시작합니다. 나중에 팀 화면 › 팀 도구 고르기에서 정할 수 있습니다.";
+    };
+    [...Object.keys(App.axPresets), ""].forEach((k) => chips.appendChild(el("button", { type: "button", role: "radio", "data-k": k, text: k || "나중에 고르기", onclick: () => pick(k),
+      onkeydown: (e) => { if (!/Arrow(Left|Right|Up|Down)/.test(e.key)) return; e.preventDefault(); const bs = [...chips.querySelectorAll("button")]; const i = bs.indexOf(e.target); const n = bs[(i + (/Right|Down/.test(e.key) ? 1 : bs.length - 1)) % bs.length]; n.click(); n.focus(); } })));
+    pick("");
     const ended = first ? (App.archived || []).filter((p) => isPM(p.id)) : [];
     frame(first ? "첫 프로젝트 만들기" : "새 프로젝트", "만들면 팀원에게 나눠 줄 입장 코드가 바로 나옵니다.",
       el("form", { class: "gate-form", onsubmit: async (e) => {
         e.preventDefault();
         if (!name.value.trim() || !me.value.trim()) { m.textContent = "프로젝트 이름과 내 이름을 넣으세요."; return; }
         busy(go, true, "만드는 중");
-        try { const r = await App.createProject({ name: name.value.trim(), myName: me.value.trim(), deadline: due.value, label: label.value.trim() }); screenCode(r.code, name.value.trim()); }
+        try { const r = await App.createProject({ name: name.value.trim(), myName: me.value.trim(), deadline: due.value, label: label.value.trim(), field: axField }); screenCode(r.code, name.value.trim(), r); }
         catch (err) { m.textContent = (err && err.message) || "만들지 못했습니다."; busy(go, false, "프로젝트 만들기"); }
-      } }, field("프로젝트 이름", name), field("내 이름", me), el("div", { class: "gate-row" }, field("마감일 (선택)", due), field("마감 이름 (선택)", label)), m, el("div", { class: "gate-actions" }, go)),
+      } }, el("div", { class: "gate-field" }, el("span", { text: "AX 분야 (어떤 팀인가요?)" }), chips, about), field("프로젝트 이름", name), field("내 이름", me), el("div", { class: "gate-row" }, field("마감일 (선택)", due), field("마감 이름 (선택)", label)), m, el("div", { class: "gate-actions" }, go)),
       ended.length ? el("div", { class: "gate-alt", style: "display:grid;gap:6px;text-align:left" }, el("span", { text: "끝낸 프로젝트 다시 열기" }),
         ...ended.map((p) => el("button", { class: "btn", type: "button", text: `${p.name} 다시 열기`, onclick: async (e) => {
           busy(e.target, true, "여는 중");
@@ -714,11 +750,13 @@
       el("div", { class: "gate-alt" }, el("button", { class: "linkish", type: "button", text: "로그아웃", onclick: () => App.signOut() })));
   }
 
-  function screenCode(code, pname) {
+  function screenCode(code, pname, r) {
     const copy = el("button", { class: "btn", type: "button", text: "코드 복사" });
     copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(code); copy.textContent = "복사했습니다"; } catch (e) { copy.textContent = "길게 눌러 선택하세요"; } });
     frame("팀원에게 코드를 나눠 주세요", `${pname} 입장 코드입니다. 팀원은 ODD HR을 설치하고 이 코드를 넣으면 들어옵니다. 설정의 팀원 탭에서 언제든 다시 보고 새로 발급할 수 있습니다.`,
       el("div", { class: "gate-code", text: code }),
+      r && r.field ? el("p", { class: "gate-about", text: `AX 분야: ${r.field}. 팀 도구와 인계 기준을 담았습니다. 팀 화면에서 바꿀 수 있습니다.` }) : null,
+      r && r.axError ? el("p", { class: "gate-msg", text: `프로젝트는 만들었지만 AX 분야는 담지 못했습니다 (${r.axError}). 팀 화면에서 다시 고르세요.` }) : null,
       el("div", { class: "gate-actions" }, copy, el("button", { class: "btn primary", type: "button", text: "시작하기", onclick: () => start() })));
   }
 

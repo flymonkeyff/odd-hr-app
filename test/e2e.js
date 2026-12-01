@@ -78,6 +78,11 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await pm.fill("#g-email", "pm@odd.test"); await pm.fill("#g-pw", "secret123");
   await pm.click("text=PM 계정 만들기");
   await pm.waitForSelector("#g-pname", { timeout: 8000 }).catch(async () => { console.log("gate:", await pm.textContent(".gate").catch(() => "-"), errs); await shot(pm, "err-signup"); });
+  const chipsT = await pm.$$eval(".gate-chips button", (bs) => bs.map((b) => `${b.textContent}:${b.getAttribute("aria-checked")}`));
+  ok(chipsT.length === 5 && chipsT.includes("영상 제작팀:false") && chipsT.includes("나중에 고르기:true"), `새 프로젝트 첫 칸에서 AX 분야를 고른다 (기본: 나중에) ${chipsT.join(",")}`);
+  await pm.click('.gate-chips button:text-is("영상 제작팀")');
+  ok((await pm.textContent("#g-field-about")).includes("촬영→편집(원본 영상, 음원, 촬영 노트)"), "고르면 담길 도구와 인계 기준을 미리 보여 준다");
+  await pm.click('.gate-chips button:text-is("나중에 고르기")');
   await pm.fill("#g-pname", "양천경찰서 영상"); await pm.fill("#g-me", "김피엠"); await pm.fill("#g-due", "2026-11-27"); await pm.fill("#g-label", "편집 완료");
   await pm.click('button:text-is("프로젝트 만들기")');
   await pm.waitForSelector(".gate-code", { timeout: 8000 }).catch(async () => { console.log("gate msg:", await pm.textContent(".gate-msg").catch(() => "-"), errs); await shot(pm, "err-create"); });
@@ -615,6 +620,21 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await ed.keyboard.press("Escape");
   const fab = await ph.evaluate(() => { const f = document.getElementById("oddai-fab"), n = document.querySelector("nav.side"); return f && n ? [f.getBoundingClientRect().bottom, n.getBoundingClientRect().top] : null; });
   ok(fab && fab[0] <= fab[1], `아이폰: ODD AI 버튼이 아래 탐색 막대와 겹치지 않는다 (${fab})`);
+
+  console.log("0.7.0 새 프로젝트를 만들 때 AX 분야 고르기");
+  await pm.evaluate(() => window.oddhrApp.showCreateProject()); await pm.waitForSelector("#g-pname");
+  await pm.click('.gate-chips button:text-is("대학 팀플")');
+  await pm.fill("#g-pname", "미디어론 발표"); await pm.fill("#g-me", "김팀장");
+  await shot(pm, "33a-new-project-form");
+  const msgs0 = await axMsgs();
+  await pm.click('button:text-is("프로젝트 만들기")'); await pm.waitForSelector(".gate-code", { timeout: 8000 });
+  const uax = (await asAdmin(`select id, ax from projects where name='미디어론 발표'`))[0];
+  ok(uax && uax.ax.modules.includes("handoff") && uax.ax.handoffs[0].stage === "조사→발표" && uax.ax.enabled === true, "고른 분야(대학 팀플)의 도구와 인계 기준이 새 프로젝트에 담긴다");
+  ok((await pm.textContent(".gate")).includes("AX 분야: 대학 팀플") && (await axMsgs()) === msgs0 && (await asAdmin(`select count(*)::int n from rules where project_id='${uax.id}'`))[0].n === 0, "코드 화면에 고른 분야가 보이고, 메시지·규칙은 0건");
+  await shot(pm, "33-new-project-field");
+  await pm.click('button:text-is("시작하기")'); await pm.waitForSelector(".gate", { state: "detached" }); await pm.waitForTimeout(300);
+  await adminQ(`delete from projects where id=$1`, [uax.id]);
+  await pm.evaluate(async (id) => { await window.oddhrApp.reload(); window.oddhrApp.setCurrentProject(id); }, P7);
   await adminQ(`select set_config('oddhr.now', '', false)`);
   }
 
