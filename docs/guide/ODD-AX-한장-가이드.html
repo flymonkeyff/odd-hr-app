@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ODD AX 한 장 가이드</title>
+<style>
+@font-face { font-family: "Pretendard"; src: url("../../app/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; }
+:root { --o: #F15524; --ink: #151515; --mute: #6b6b70; --line: #e7e7ea; --soft: #f6f6f7; }
+body { margin: 0; background: #fff; color: var(--ink); font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", sans-serif; letter-spacing: -0.02em; }
+.page { width: 1200px; padding: 56px 60px 48px; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand svg { height: 40px; fill: var(--o); }
+.brand b { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+.brand span { font-size: 15px; color: var(--mute); margin-left: 4px; font-weight: 500; }
+.ver { border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700; }
+h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.045em; margin: 0 0 6px; line-height: 1.15; }
+.lead { font-size: 18px; color: var(--mute); margin: 0 0 30px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.card { border: 1px solid var(--line); border-radius: 22px; padding: 22px 24px; background: #fff; }
+.card.wide { grid-column: 1 / -1; }
+.card h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 750; margin: 0 0 14px; letter-spacing: -0.03em; }
+.num { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.num.o { background: var(--o); }
+p, li { font-size: 15.5px; line-height: 1.55; }
+.muted { color: var(--mute); }
+.flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.path { background: var(--soft); border-radius: 16px; padding: 14px 16px; }
+.path b { display: block; font-size: 16px; margin-bottom: 8px; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.steps i { font-style: normal; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+.steps i.k { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+.steps em { font-style: normal; color: var(--mute); }
+.capsule { display: inline-block; border-radius: 999px; padding: 10px 26px; font-size: 19px; font-weight: 700; background: linear-gradient(165deg, #fff, #f5f5f5); border: 1px solid #eaeaea; box-shadow: inset 1px 2px 4px #fff, 0 6px 16px -8px rgba(0,0,0,.25); margin-bottom: 12px; }
+.menu { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.menu li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.menu li:last-child { border-bottom: 0; }
+.menu b { font-size: 16px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.who { background: var(--soft); border-radius: 14px; padding: 12px 14px; }
+.who b { font-size: 15px; display: block; margin-bottom: 4px; }
+.who ol { margin: 0; padding-left: 18px; }
+.who li { font-size: 14.5px; }
+.status { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.st { border-radius: 14px; padding: 12px 12px 11px; color: #fff; }
+.st b { display: block; font-size: 16px; }
+.st span { font-size: 12.5px; opacity: .92; word-break: keep-all; white-space: nowrap; }
+.st.r { background: #e5322d; } .st.y { background: #f5c518; color: #151515; } .st.g { background: #2fb45a; color: #151515; } .st.a { background: #fff; color: #151515; border: 1.5px solid #151515; } .st.k { background: #151515; }
+table.ai { width: 100%; border-collapse: collapse; }
+table.ai td { padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+table.ai tr:last-child td { border-bottom: 0; }
+table.ai td:first-child { width: 47%; font-weight: 650; }
+.q { display: inline-block; background: var(--soft); border-radius: 10px; padding: 3px 10px; }
+.btn { display: inline-block; background: var(--ink); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.btn.o { background: var(--o); }
+.fab { width: 44px; height: 44px; border-radius: 50%; background: #151515; display: inline-grid; place-items: center; flex: none; }
+.fab svg { width: 26px; fill: var(--o); }
+.rule { margin-top: 12px; border-left: 4px solid var(--o); padding: 8px 14px; background: #fff6f2; border-radius: 0 12px 12px 0; font-size: 15px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14.5px; }
+.chip b { margin-right: 6px; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+kbd { display: inline-block; min-width: 26px; text-align: center; border: 1px solid #d5d5d8; border-bottom-width: 2px; border-radius: 7px; padding: 1px 7px; font-family: inherit; font-size: 13px; font-weight: 700; background: #fff; }
+.key { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; }
+.key div { margin-top: 4px; color: var(--mute); }
+footer { margin-top: 22px; display: flex; justify-content: space-between; color: var(--mute); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand"><svg viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg><b>AX</b><span>팀 업무 협업 앱</span></div>
+    <div class="ver">0.7.5 한 장 가이드</div>
+  </header>
+  <h1>처음 10분, 이것만 보면 됩니다</h1>
+  <p class="lead">회의·대화에서 나온 일을 담당자·기한·다음 단계에 바로 잇고, 같은 걸 다시 묻지 않게 해 줍니다.</p>
+
+  <div class="grid">
+    <section class="card wide">
+      <h2><span class="num o">1</span>시작하기 — 앱을 처음 켜면 인트로가 안내해요</h2>
+      <div class="capsule">반가워요! &nbsp;→&nbsp; 어떻게 시작할까요?</div>
+      <div class="flow">
+        <div class="path"><b>팀원 · 코드로 참여</b>
+          <div class="steps"><i>PM에게 받은 코드 ODD-XXXX-XXXX</i><em>→</em><i>내 이름</i><em>→</em><i>내 역할 고르기</i><em>→</em><i class="k">바로 입장</i></div></div>
+        <div class="path"><b>PM · 새 프로젝트 만들기</b>
+          <div class="steps"><i>이메일 로그인</i><em>→</em><i>프로젝트 이름</i><em>→</em><i>내 이름</i><em>→</em><i>팀원 역할</i><em>→</em><i>관리자 수 (휠)</i><em>→</em><i>기능 담기</i><em>→</em><i class="k">확인하고 시작하기</i></div></div>
+      </div>
+      <p class="muted" style="margin:12px 0 0">만들면 입장 코드가 나와요 → 팀 단톡방에 공유. 답은 아래 채팅 바에 쓰고 Enter. 오른쪽 위 <b>건너뛰기</b>로 예전 입력 화면도 쓸 수 있어요.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>왼쪽 메뉴</h2>
+      <ul class="menu">
+        <li><b>오늘</b><span>지금 할 일 · 판단할 일이 맨 위에</span></li>
+        <li><b>업무</b><span>내 업무 / 받은 제안 / 팀 전체 (배지: "검토 요청 1")</span></li>
+        <li><b>메시지</b><span>전체 · 팀별 · 1:1 (✓ 보냄, ✓✓ 읽음)</span></li>
+        <li><b>팀</b><span>팀원 단계 · 팀 도구 · 인계 기준</span></li>
+        <li><b>회의</b><span>노트 → 자동 정리 → 고른 것만 제안</span></li>
+        <li><b>자료</b><span>드라이브 · 양식</span></li>
+        <li><b>목표</b><span>과업 진행률을 %로 자동 계산</span></li>
+      </ul>
+      <p class="muted" style="margin:10px 0 0">왼쪽 위 버튼으로 사이드바를 접었다 펼 수 있어요.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>오늘 화면은 역할마다 달라요</h2>
+      <div class="two">
+        <div class="who"><b>PM</b><ol><li>판단 요청 (검토·막힘·인계 누락)</li><li>대상 · 막힌 이유 · 다음 행동 버튼</li><li>승인 기다리는 제안</li></ol></div>
+        <div class="who"><b>팀원</b><ol><li>지금 시작할 일 (마감 순)</li><li>다음 인수 건 (자료 다 왔나)</li><li>들어온 업무 요청 → 수락/넘기기</li></ol></div>
+      </div>
+      <p style="margin:14px 0 8px;font-weight:650">과업 카드 색 — 시작 전엔 얼마나 서둘러야 하나</p>
+      <div class="status">
+        <div class="st r"><b>위험</b><span>마감 오늘·지남</span></div>
+        <div class="st y"><b>보통</b><span>마감 2일 이내</span></div>
+        <div class="st g"><b>여유</b><span>마감 여유</span></div>
+        <div class="st a"><b>진행 중 40%</b><span>카드에서 수정</span></div>
+        <div class="st k"><b>처리완료</b><span>100%</span></div>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2><span class="fab"><svg viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg></span>ODD AI — 오른쪽 아래 버튼, 이렇게 말하세요</h2>
+      <table class="ai">
+        <tr><td><span class="q">"내일 편집에 뭐가 빠졌어?"</span></td><td>인계 기준과 올라온 파일을 대조해 빠진 자료를 근거와 함께 보여 줘요</td></tr>
+        <tr><td><span class="q">"요청 문안 써 줘" · "더 짧게" · "더 정중하게"</span></td><td>문안만 쓰고 고쳐요. 아무것도 보내지 않아요</td></tr>
+        <tr><td><span class="q">"그걸 촬영 담당에게 보내"</span></td><td>받는 사람·문안·기한이 적힌 확인 카드 → <span class="btn">보내기</span>를 눌러야 1건 전송</td></tr>
+        <tr><td><span class="q">"목표: 캠페인 영상 납품"</span></td><td>과업 순서를 물어봐요 → "기획, 촬영, 편집, 납품" → <span class="btn">이 과업으로 목표 만들기</span> → 목표 화면에 진행률 %</td></tr>
+        <tr><td><span class="q">"다음부터는 내가 안 물어봐도 챙겨줘"</span></td><td>반복 규칙 초안(대상·시점·수신자·종료)을 보여 줘요 → <span class="btn o">이 조건으로 자동화 켜기</span> (PM·검토자)</td></tr>
+        <tr><td><span class="q">"다음부터는 보내지 마"</span></td><td>켜 둔 반복 규칙을 바로 멈춰요</td></tr>
+      </table>
+      <div class="rule">"네"라고 말해도 아무것도 보내거나 켜지 않아요. 보내기와 자동화는 언제나 버튼으로만.</div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span>자료 넘길 때 (인계)</h2>
+      <div class="chips">
+        <div class="chip"><b style="color:#2fb45a">●</b>업로드됨</div>
+        <div class="chip"><b style="color:#e5322d">●</b>수신 기록 없음</div>
+        <div class="chip"><b>↗</b>보완 요청 N회</div>
+        <div class="chip"><b>✓</b>인수 · 부분 인수(사유)</div>
+      </div>
+      <p style="margin:12px 0 0">업무를 열면 단계별 필수 자료가 보여요. <b>넘기는 쪽</b>은 빠진 칸에서 바로 <b>올리기</b>, <b>받는 쪽</b>은 <b>인수</b>하거나 이유를 남기고 <b>부분 인수</b>. 네 가지는 서로 다른 기록이에요.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5</span>회의 끝나고 1분 정리</h2>
+      <div class="steps" style="margin-bottom:10px"><i>노트 적기 (양식 넣기)</i><em>→</em><i>자동 정리</i><em>→</em><i>후보 체크</i><em>→</em><i class="k">선택한 N건 제안</i></div>
+      <p style="margin:0">"담당은 다음 회의에서" 같은 말은 <b>담당 보류</b>로 남아 아무에게도 배정·알림이 가지 않아요. 뺀 후보는 미리보기 뒤에도 빠진 채로 있어요.</p>
+    </section>
+
+    <section class="card wide">
+      <h2><span class="num">6</span>손이 빨라지는 것</h2>
+      <div class="keys">
+        <div class="key"><kbd>⌘</kbd> <kbd>K</kbd> · <kbd>/</kbd><div>할 일 · 사람 · 파일 · 명령 찾기</div></div>
+        <div class="key"><kbd>⌘</kbd> <kbd>N</kbd><div>어디서든 새로 만들기 (화면 그대로)</div></div>
+        <div class="key"><kbd>Esc</kbd><div>옆 패널 · ODD AI 닫기 (보내지 않음)</div></div>
+        <div class="key"><b>설정</b><div>인트로 다시 보기 · 이메일 연결 · 새 프로젝트</div></div>
+      </div>
+      <p class="muted" style="margin:12px 0 0">처음 설치할 때 경고가 한 번 떠요 — Windows: <b>추가 정보 → 실행</b> · Mac: 앱 <b>우클릭 → 열기</b>. 그 뒤 업데이트는 자동이에요. 아이폰은 Safari로 웹 앱을 열고 <b>공유 → 홈 화면에 추가</b>.</p>
+    </section>
+  </div>
+  <footer><span>ODD AX · flymonkeyff.github.io/odd-hr-app</span><span>Windows · Mac · iPhone</span></footer>
+</div>
+</body>
+</html>
