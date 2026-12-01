@@ -556,7 +556,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   ok(log.includes("이촬영 (촬영)") && log.includes("보완 요청 확인 카드") && (await axMsgs()) === 0, "2차: 서버가 찾은 수신자(이촬영)가 카드에 나오고, 누르기 전 발송 0건");
   await pm.click('.ai-card.send button:text-is("문안 고치기")'); await pm.waitForTimeout(150);
   await pm.fill('.ai-card.send textarea', "A편 음원 파일 오늘 6시까지 올려 주세요."); await pm.click('button:text-is("고친 문안으로 새 카드")'); await pm.waitForTimeout(600);
-  ok((await pm.$$(".ai-card.send")).length === 2 && (await pm.textContent(".ai-log")).includes("고친 새 카드로 바뀌었습니다") && (await axMsgs()) === 0, "문안을 고치면 새 버전 카드, 옛 카드는 못 쓴다 (발송 0)");
+  ok((await pm.$$(".ai-card.send")).length === 2 && (await pm.textContent(".ai-log")).includes("고친 새 카드로 바뀌었어요") && (await axMsgs()) === 0, "문안을 고치면 새 버전 카드, 옛 카드는 못 쓴다 (발송 0)");
   await pm.evaluate(() => { const b = [...document.querySelectorAll(".ai-card.send")].pop().querySelector("button.primary"); b.click(); b.click(); });
   await pm.waitForTimeout(900);
   ok((await axMsgs()) === 1 && (await asAdmin(`select count(*)::int n from executions where status='succeeded'`))[0].n === 1, "두 번 눌러도 발송 1건, 실행 기록 1건");

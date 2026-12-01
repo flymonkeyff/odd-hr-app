@@ -2360,6 +2360,8 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.2", title: "ODD AI 말투", items: [
+      ["더 살가운 ODD AI", "ODD AI가 딱딱한 안내문 대신 부드러운 말투로 답합니다. 팀원에게 가는 보완 요청 문안도 \"올려 주실 수 있을까요?\"처럼 부탁하는 말투로 바뀌었습니다. 보내기는 여전히 카드의 '보내기' 버튼으로만 합니다.", null]] },
     { v: "0.7.1", title: "프로젝트를 만들 때 AX 분야 고르기", items: [
       ["AX 분야 먼저", "새 프로젝트를 만들 때 맨 위에서 영상 제작팀 · 대학 팀플 · 고객지원팀 · 캠페인팀 중 하나를 고르면 그 팀에 맞는 도구와 인계 기준이 담깁니다. 고르기만 해서는 메시지나 반복 규칙이 생기지 않고, 팀 화면에서 언제든 바꿀 수 있습니다.", () => go("team")]] },
     { v: "0.7.0", title: "팀 도구와 ODD AI", items: [
@@ -2951,9 +2953,9 @@
     // 보완 요청 문안
     write(task, missing, due, style) {
       const items = missing.join(", ");
-      if (style === "short") return `${task}: ${items} ${md(due)}까지 올려 주세요.`;
-      if (style === "polite") return `안녕하세요. ${task}에 필요한 ${items}이(가) 아직 올라오지 않았습니다. 번거로우시겠지만 ${md(due)}까지 업무에 올려 주시면 감사하겠습니다.`;
-      return `${task}에 필요한 ${items}이(가) 아직 없습니다. ${md(due)}까지 업무에 올려 주세요.`;
+      if (style === "short") return `${task}: ${items} ${md(due)}까지 올려 주실 수 있을까요?`;
+      if (style === "polite") return `안녕하세요! ${task}에 필요한 ${items}이(가) 아직 안 보여서요. 바쁘시겠지만 ${md(due)}까지 업무에 올려 주시면 정말 감사하겠습니다.`;
+      return `${task}에 필요한 ${items}이(가) 아직 안 보여요. ${md(due)}까지 업무에 올려 주실 수 있을까요?`;
     },
     rewrite(draft, how, ctx) {
       if (!ctx.lastTask || !ctx.lastMissing) return draft;
@@ -2976,7 +2978,7 @@
   function openAI(prefill, taskId) {
     if (!APP || !S.me) return;
     AI.opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : $("oddai-fab");
-    if (AI.pid !== APP.currentProject) resetAI(AI.pid ? `프로젝트가 ${APP.projectName(APP.currentProject)}(으)로 바뀌어 이전 카드는 쓸 수 없습니다.` : "");
+    if (AI.pid !== APP.currentProject) resetAI(AI.pid ? `프로젝트가 ${APP.projectName(APP.currentProject)}(으)로 바뀌어서 이전 카드는 이제 못 써요.` : "");
     if (taskId) { const r = S.data.tasks.find((x) => x.url === taskId); if (r) { AI.lastTask = r; const ho = handoffOf(r); if (ho) { AI.lastMissing = ho.missing; AI.lastRole = ho.from_role; } } }
     if (prefill) AI.input = prefill;
     AI.open = true; renderAI(true);
@@ -2993,7 +2995,7 @@
       const turn = await APP.ax.turn(pid, AI.conv, `m${rid()}`, text, S.view, refs);
       if (pid !== AI.pid) return;
       await handleTurn(turn, text);
-    } catch (e) { say(`${errText(e)} 업무 화면과 직접 보내기는 그대로 쓸 수 있습니다.`); }
+    } catch (e) { say(`앗, 지금은 답을 못 드렸어요. ${errText(e)} 업무 화면이랑 직접 보내기는 그대로 쓰실 수 있어요.`); }
     AI.busy = ""; renderAI(true);
   }
   const pname = () => APP.projectName(AI.pid);
@@ -3001,7 +3003,7 @@
     const sl = provider().slots(text, aiCtx());
     const date = sl.date, toRole = sl.role && sl.role !== AI.lastRole ? sl.role : sl.role;
     const st = await APP.ax.handoff(AI.pid, date, toRole);
-    if (!st.configured) { say(`${st.message}. ${st.reason === "criteria" ? "PM이 팀 화면 › 팀 도구에서 단계별 필수 자료를 정하면 대조할 수 있습니다." : "PM이 팀 화면에서 '자료·업무 인계'를 고르면 쓸 수 있습니다."}`); return; }
+    if (!st.configured) { say(`${st.message}. ${st.reason === "criteria" ? "PM님이 팀 화면 › 팀 도구에서 단계별 필수 자료를 정해 주시면 바로 대조해 드릴게요." : "PM님이 팀 화면에서 '자료·업무 인계'를 골라 주시면 쓸 수 있어요."}`); return; }
     const tasks = st.tasks || [];
     const withMiss = tasks.filter((t) => t.items.some((i) => !i.received));
     if (withMiss[0]) {
@@ -3011,70 +3013,70 @@
       const today = todayTz(); AI.reqDue = withMiss[0].due && addDays(withMiss[0].due, -1) >= today ? addDays(withMiss[0].due, -1) : today;
       AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null);
     }
-    say(tasks.length ? `${date ? `${longDate(date)} 마감` : "열린"} 인계 업무 ${tasks.length}건 중 빠진 자료가 있는 것은 ${withMiss.length}건입니다.` : `${date ? `${longDate(date)} 마감인` : ""} 인계 업무가 ${pname()}에 없습니다.`,
+    say(tasks.length ? `${date ? `${longDate(date)} 마감` : "열린"} 인계 업무 ${tasks.length}건 찾아봤어요. ${withMiss.length ? `그중 ${withMiss.length}건에 빠진 자료가 있어요.` : "빠진 자료는 없어요. 잘 챙겨졌네요!"}` : `${date ? `${longDate(date)} 마감인` : ""} 인계 업무가 ${pname()}에는 없어요.`,
       { type: "handoff", st, once });
   }
   async function handleTurn(turn, text) {
     const it = turn.intent;
-    if (turn.duplicate) { say("같은 메시지가 이미 처리됐습니다. 다시 보내지 않았습니다."); return; }
+    if (turn.duplicate) { say("이 말은 이미 처리했어요. 한 번 더 보내지는 않았어요."); return; }
     if (it === "read_missing") return readMissing(text);
-    if (it === "conditional_once") { await readMissing(text, true); say("이번 건만 지금 확인했습니다. 계속 챙기길 원하면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 직접 말해 주세요. 반복 규칙은 만들지 않았습니다."); return; }
+    if (it === "conditional_once") { await readMissing(text, true); say("이번 건만 지금 확인해 봤어요. 앞으로도 계속 챙겨 드릴까요? 그렇다면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 말씀해 주세요. 반복 규칙은 아직 안 만들었어요."); return; }
     if (it === "send_request") return proposeSend(turn, text);
     if (it === "edit_draft") {
       const open = [...AI.log].reverse().find((e) => e.card && e.card.type === "send" && e.card.status === "proposed" && !e.card.dead);
       const base = open ? open.card.data.text : AI.draft;
-      if (!base) { say("아직 고칠 문안이 없습니다. 먼저 \"뭐가 빠졌어?\"라고 물어보세요."); return; }
+      if (!base) { say("아직 고칠 문안이 없어요. 먼저 \"뭐가 빠졌어?\"라고 물어봐 주세요."); return; }
       const next = provider().rewrite(base, text, aiCtx());
       AI.draft = next;
       if (open) { await reviseCard(open.card, next); return; }
-      say(`고친 문안입니다. 아직 보내지 않았습니다.\n${next}`); return;
+      say(`이렇게 고쳐 봤어요. 아직 보내진 않았어요.\n${next}`); return;
     }
     if (it === "cancel_send") {
       const open = AI.log.filter((e) => e.card && e.card.type === "send" && e.card.status === "proposed" && !e.card.dead);
       open.forEach((e) => { e.card.status = "cancelled"; APP.ax.cancel(e.card.data.id).catch(() => {}); });
-      say(open.length ? `열려 있던 카드 ${open.length}개를 취소했습니다. 보내지 않았습니다.` : "보낼 카드가 없습니다. 아무것도 보내지 않았습니다."); return;
+      say(open.length ? `알겠어요, 열려 있던 카드 ${open.length}개를 취소했어요. 아무것도 안 보냈어요.` : "보낼 카드가 없어요. 아무것도 안 보냈으니 걱정 마세요."); return;
     }
-    if (it === "style_pref") { AI.short = true; say("앞으로 답을 짧게 하겠습니다. (표현 선호일 뿐, 반복 규칙은 만들지 않았습니다.)"); return; }
-    if (it === "clarify_repeat") { say("확인할게요. 다음에도 이렇게 쓰라는 '문안'인가요, 아니면 같은 요청을 '반복해서 보내는 일'인가요?", { type: "choice", options: [["문안만 기억", "다음 요청 문안도 이 말투로 쓰겠습니다. 반복 발송은 하지 않습니다."], ["반복 업무", "반복을 맡기려면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 직접 말해 주세요. 그러면 조건을 보여 드리고, 버튼을 눌러야 켜집니다."]] }); return; }
+    if (it === "style_pref") { AI.short = true; say("좋아요, 앞으로는 짧게 말씀드릴게요. (말투만 바꾼 거라 반복 규칙은 안 만들었어요.)"); return; }
+    if (it === "clarify_repeat") { say("하나만 여쭤볼게요! 다음에도 이렇게 쓰라는 '문안' 말씀이세요, 아니면 같은 요청을 '반복해서 보내는 일'이세요?", { type: "choice", options: [["문안만 기억", "알겠어요, 다음 요청 문안도 이 말투로 쓸게요. 반복해서 보내지는 않아요."], ["반복 업무", "반복을 맡기시려면 \"다음부터는 내가 안 물어봐도 챙겨줘\"라고 말씀해 주세요. 조건을 먼저 보여 드리고, 버튼을 누르셔야 켜져요."]] }); return; }
     if (it === "delegate_rule") return draftRule(turn);
-    if (it === "stop_rule") { const n = (turn.paused || []).length; S.axRules[AI.pid] = undefined; say(n ? `내가 만든 반복 규칙 ${n}개를 멈췄습니다. 보내기 전 대기 건은 취소했고, 이미 보낸 기록은 남겼습니다.` : "멈출 반복 규칙이 없습니다. 지금 켜진 자동 발송은 없습니다."); return; }
-    if (it === "confirm_yes") { say("실행은 카드의 '보내기' 버튼으로만, 반복 규칙은 '이 조건으로 자동화 켜기' 버튼으로만 합니다. 말로 한 '네'로는 아무것도 보내거나 켜지 않았습니다."); return; }
-    if (it === "postpone") { say("기한 바꾸기는 아직 ODD AI가 하지 않습니다. 업무를 열어 마감을 바꾸세요.", AI.lastTask ? { type: "open", task: AI.lastTask.url } : null); return; }
+    if (it === "stop_rule") { const n = (turn.paused || []).length; S.axRules[AI.pid] = undefined; say(n ? `네, 반복 규칙 ${n}개를 멈췄습니다. 보내려고 기다리던 건은 취소했고, 이미 보낸 기록은 그대로 남겨 뒀어요.` : "멈출 반복 규칙이 없어요. 지금 켜져 있는 자동 발송도 없어요."); return; }
+    if (it === "confirm_yes") { say("헷갈리지 않게 말씀드리면, 보내기는 카드의 '보내기' 버튼으로만, 반복 규칙은 '이 조건으로 자동화 켜기' 버튼으로만 해요. 그래서 방금 '네'로는 아무것도 보내거나 켜지 않았습니다."); return; }
+    if (it === "postpone") { say("기한 바꾸기는 아직 제가 못 해요. 업무를 열어서 마감을 바꿔 주세요.", AI.lastTask ? { type: "open", task: AI.lastTask.url } : null); return; }
     if (it === "read_owner") {
       const sl = provider().slots(text, aiCtx()); const mem = APP.members.filter((m) => m.project_id === AI.pid && (!sl.role || m.role === sl.role));
-      say(mem.length ? `${pname()} ${sl.role ? sl.role + " 담당" : "멤버"}: ${mem.map((m) => `${m.name}(${m.role}${m.is_pm ? "·PM" : ""})`).join(", ")}` : `${sl.role || ""} 담당 팀원이 없습니다.`); return;
+      say(mem.length ? `${pname()} ${sl.role ? sl.role + " 담당" : "멤버"}: ${mem.map((m) => `${m.name}(${m.role}${m.is_pm ? "·PM" : ""})`).join(", ")}` : `${sl.role || ""} 담당 팀원이 아직 없어요.`); return;
     }
     if (it === "read_tasks") {
       const mine = S.data.tasks.filter((r) => pidOf(r["프로젝트"]) === AI.pid && isMine(r) && ["대기", "진행", "막힘", "검토 요청"].includes(statusOf(r))).sort((a, b) => (dday(a["마감"]) ?? 999) - (dday(b["마감"]) ?? 999));
-      say(mine.length ? `내 업무 ${mine.length}건 (마감 순): ${mine.slice(0, 6).map((r) => `${r["할 일"]}${r["마감"] ? `(${md(r["마감"])})` : ""} · ${statusOf(r)}`).join(" / ")}` : "지금 맡은 업무가 없습니다."); return;
+      say(mine.length ? `맡고 계신 업무 ${mine.length}건이에요 (마감 순): ${mine.slice(0, 6).map((r) => `${r["할 일"]}${r["마감"] ? `(${md(r["마감"])})` : ""} · ${statusOf(r)}`).join(" / ")}` : "지금 맡고 계신 업무가 없어요. 여유 있는 날이네요!"); return;
     }
     // 자유 대화
     if (/(문안|초안|써\s?줘|적어\s?줘|작성)/.test(text)) {
-      if (!AI.lastTask || !AI.lastMissing) { say("어떤 업무의 요청 문안인지 먼저 알려 주세요. 예: \"내일 편집에 뭐가 빠졌어?\""); return; }
+      if (!AI.lastTask || !AI.lastMissing) { say("어떤 업무 문안인지 먼저 알려 주세요. 예를 들면 \"내일 편집에 뭐가 빠졌어?\"처럼요."); return; }
       AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null);
-      say(`문안입니다. 아직 보내지 않았습니다. 보내려면 "그걸 ${AI.lastRole || "촬영"} 담당에게 보내"라고 하세요.\n${AI.draft}`); return;
+      say(`문안 써 봤어요. 아직 보내진 않았어요. 보내시려면 "그걸 ${AI.lastRole || "촬영"} 담당에게 보내"라고 해 주세요.\n${AI.draft}`); return;
     }
-    if (/(회의|원온원|미팅|결정)/.test(text)) { say("회의 기록과 팀 지식 검색은 아직 ODD AI에 연결하지 않았습니다. 회의 화면에서 직접 보세요. (원온원 노트는 ODD AI가 읽지 않습니다.)"); return; }
-    say(AI.short ? "할 수 있는 것: 빠진 자료 찾기, 보완 요청 카드, 담당자·내 업무 보기, 반복 위임." : "이렇게 물어보세요: \"내일 편집에 뭐가 빠졌어?\", \"그걸 촬영 담당에게 보내\", \"더 짧게\", \"편집 담당이 누구야?\", \"내 업무 뭐 있어?\". 반복은 \"다음부터는 내가 안 물어봐도 챙겨줘\"처럼 직접 맡겨 주세요.");
+    if (/(회의|원온원|미팅|결정)/.test(text)) { say("회의 기록 찾기는 아직 제가 못 해요. 회의 화면에서 직접 봐 주세요. (원온원 노트는 제가 읽지 않아요.)"); return; }
+    say(AI.short ? "빠진 자료 찾기, 보완 요청, 담당자·내 업무 보기, 반복 맡기기를 도와드려요." : "이런 걸 도와드릴 수 있어요. \"내일 편집에 뭐가 빠졌어?\", \"그걸 촬영 담당에게 보내\", \"더 짧게\", \"편집 담당이 누구야?\", \"내 업무 뭐 있어?\". 반복해서 챙길 일은 \"다음부터는 내가 안 물어봐도 챙겨줘\"처럼 맡겨 주세요.");
   }
   async function proposeSend(turn, text) {
     const sl = provider().slots(text, aiCtx());
-    if (sl.tasks.length > 1) { say("같은 이름의 업무가 여럿입니다. 어느 것인지 골라 주세요.", { type: "pick", tasks: sl.tasks.map((r) => r.url) }); return; }
+    if (sl.tasks.length > 1) { say("같은 이름의 업무가 여러 개 있어요. 어떤 건지 골라 주실래요?", { type: "pick", tasks: sl.tasks.map((r) => r.url) }); return; }
     if (sl.tasks.length === 1) { AI.lastTask = sl.tasks[0]; const ho = handoffOf(sl.tasks[0]); if (ho) { AI.lastMissing = ho.missing; AI.lastRole = ho.from_role; } }
     const role = sl.role || AI.lastRole;
-    if (!role) { say("누구에게 보낼지 알려 주세요. 예: \"촬영 담당에게 보내\""); return; }
+    if (!role) { say("누구에게 보낼까요? 예를 들면 \"촬영 담당에게 보내\"처럼 말씀해 주세요."); return; }
     if (!AI.draft && AI.lastTask && AI.lastMissing) { const today = todayTz(); AI.reqDue = AI.reqDue || today; AI.draft = provider().write(AI.lastTask["할 일"], AI.lastMissing, AI.reqDue, AI.short ? "short" : null); }
-    if (!AI.draft) { say("보낼 내용이 아직 없습니다. 먼저 \"뭐가 빠졌어?\"라고 묻거나 문안을 적어 주세요."); return; }
+    if (!AI.draft) { say("보낼 내용이 아직 없어요. 먼저 \"뭐가 빠졌어?\"라고 물어보시거나 문안을 적어 주세요."); return; }
     const card = await APP.ax.propose(AI.pid, turn.turn_id, AI.lastTask && AI.lastTask.url, role, AI.draft, AI.reqDue);
-    if (card.mode === "copy") { say(`${card.reason}. 보내지 않고 복사용 문안만 드립니다.`, { type: "copy", data: card }); return; }
-    say(`확인 카드를 만들었습니다. '보내기'를 누르기 전에는 아무에게도 가지 않습니다.`, { type: "send", status: "proposed", data: card });
+    if (card.mode === "copy") { say(`${card.reason}. 그래서 보내지는 않고, 복사해서 쓰실 수 있게 문안만 드릴게요.`, { type: "copy", data: card }); return; }
+    say(`확인 카드를 만들었어요. '보내기'를 누르시기 전에는 아무한테도 안 가요.`, { type: "send", status: "proposed", data: card });
   }
   async function reviseCard(c, text) {
     try {
       const next = await APP.ax.revise(c.data.id, text, c.data.due);
       c.status = "superseded";
-      if (next.mode === "copy") { say(`${next.reason}. 복사용 문안만 드립니다.`, { type: "copy", data: next }); return; }
-      say(`문안을 고쳐 새 카드(버전 ${next.version})로 바꿨습니다. 이전 카드는 더 쓸 수 없습니다.`, { type: "send", status: "proposed", data: next });
+      if (next.mode === "copy") { say(`${next.reason}. 복사해서 쓰실 수 있게 문안만 드릴게요.`, { type: "copy", data: next }); return; }
+      say(`문안 고쳐서 새 카드(버전 ${next.version})로 바꿨어요. 이전 카드는 이제 못 써요.`, { type: "send", status: "proposed", data: next });
     } catch (e) { say(errText(e)); }
   }
   async function confirmCard(c) {
@@ -3085,22 +3087,22 @@
       c.result = r;
       c.status = r.status === "succeeded" ? "succeeded" : r.status === "rejected" ? "rejected" : "failed";
       if (c.status === "succeeded") APP.reload().catch(() => {});   // 보낸 메시지를 바로 대화방에 (실시간이 늦어도)
-    } catch (e) { c.status = "checking"; c.result = { reason: "응답을 받지 못했습니다. '결과 확인'을 누르면 같은 실행 키로 확인하고, 이미 보냈으면 다시 보내지 않습니다." }; }
+    } catch (e) { c.status = "checking"; c.result = { reason: "서버 답을 못 받았어요. '결과 확인'을 누르시면 확인해 드릴게요. 이미 보냈다면 두 번 보내지 않아요." }; }
     renderAI();
   }
   async function draftRule(turn) {
     const ax = axOf(pname());
     const stage = (AI.lastTask && AI.lastTask["인계 단계"]) || ((ax.handoffs || [])[0] || {}).stage;
-    if (!stage) { say("어떤 인계를 챙길지 정할 수 없습니다. PM이 팀 화면에서 인계 기준을 먼저 정해야 합니다."); return; }
+    if (!stage) { say("어떤 인계를 챙길지 아직 모르겠어요. PM님이 팀 화면에서 인계 기준을 먼저 정해 주셔야 해요."); return; }
     try {
       const rule = await APP.ax.ruleDraft(AI.pid, turn.turn_id, { trigger: "handoff_missing", stage, check_time: "09:00", days_before: 1 });
       S.axRules[AI.pid] = undefined;
-      say("이 조건으로 챙길까요? 아래 버튼을 눌러야 켜집니다. 닫으면 켜지지 않습니다.", { type: "rule", data: rule });
+      say("이 조건으로 챙길까요? 아래 버튼을 누르셔야 켜져요. 그냥 닫으시면 켜지지 않아요.", { type: "rule", data: rule });
     } catch (e) { say(errText(e)); }
   }
   function cardEl(e) {
     const c = e.card; if (!c) return null;
-    const dead = c.dead ? h("div", { class: "msg err", text: "프로젝트가 바뀌어 이 카드는 쓸 수 없습니다." }) : null;
+    const dead = c.dead ? h("div", { class: "msg err", text: "프로젝트가 바뀌어서 이 카드는 이제 못 써요." }) : null;
     if (c.type === "handoff") return h("div", { class: "ai-card" }, h("div", { class: "m", text: `기준 시각 ${hm(c.st.as_of)} · ${pname()} · 근거: 업무 기록과 드라이브` }),
       (c.st.tasks || []).map((t) => h("div", { class: "ai-ho" }, h("button", { class: "t linklike", type: "button", text: `${t.title} (${md(t.due)} · ${t.stage})`, onclick: () => openTask(t.id) }),
         h("div", { class: "m" }, t.items.map((i) => h("span", { class: "pill " + (i.received ? "ok" : "warn"), text: `${i.name} ${i.received ? "업로드됨" : "수신 기록 없음"}` })),
@@ -3110,7 +3112,7 @@
       h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "문안 복사", onclick: async (ev) => { try { await navigator.clipboard.writeText(c.data.text); ev.target.textContent = "복사했습니다"; } catch (x) { ev.target.textContent = "길게 눌러 복사하세요"; } } })));
     if (c.type === "choice") return h("div", { class: "actions" }, c.options.map(([l, reply]) => h("button", { class: "btn small", type: "button", disabled: c.picked, text: l, onclick: () => { c.picked = true; say(reply); renderAI(); } })));
     if (c.type === "open") return h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "업무 열기", onclick: () => openTask(c.task) }));
-    if (c.type === "pick") return h("div", { class: "rows" }, c.tasks.map((id) => { const r = S.data.tasks.find((x) => x.url === id) || {}; return h("button", { class: "row", type: "button", onclick: () => { AI.lastTask = r; const ho = handoffOf(r); if (ho) { AI.lastMissing = ho.missing; AI.lastRole = ho.from_role; } say(`${r["할 일"]} (${r["프로젝트"]}, ${md(r["마감"]) || "마감 없음"})로 정했습니다. 다시 "보내"라고 하세요.`); renderAI(); } }, h("span", { class: "pill", text: md(r["마감"]) || "-" }), h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: r["프로젝트"] })), h("span")); }));
+    if (c.type === "pick") return h("div", { class: "rows" }, c.tasks.map((id) => { const r = S.data.tasks.find((x) => x.url === id) || {}; return h("button", { class: "row", type: "button", onclick: () => { AI.lastTask = r; const ho = handoffOf(r); if (ho) { AI.lastMissing = ho.missing; AI.lastRole = ho.from_role; } say(`${r["할 일"]} (${r["프로젝트"]}, ${md(r["마감"]) || "마감 없음"})로 할게요. 다시 "보내"라고 해 주세요.`); renderAI(); } }, h("span", { class: "pill", text: md(r["마감"]) || "-" }), h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: r["프로젝트"] })), h("span")); }));
     if (c.type === "rule") {
       const r = c.data, proj = APP.projects.find((p) => p.id === r.project_id) || {};
       const canOn = !c.dead && r.status === "draft" && !c.activated;
@@ -3123,7 +3125,7 @@
           h("dt", { text: "수신자" }), h("dd", { text: `${r.spec.recipient_role} 담당 (${APP.members.filter((m) => m.project_id === r.project_id && m.role === r.spec.recipient_role).map((m) => m.name).join(", ") || "없음"}) · 프로젝트 대화방` }),
           h("dt", { text: "재알림" }), h("dd", { text: "없음 (한 회차에 한 번)" }),
           h("dt", { text: "종료" }), h("dd", { text: proj.deadline ? `프로젝트 마감 ${longDate(proj.deadline)}` : "프로젝트를 끝낼 때" })),
-        c.activated ? h("div", { class: "msg ok", text: "켜졌습니다. 멈추려면 \"다음부터는 보내지 마\" 또는 팀 화면의 '멈추기'." }) : null,
+        c.activated ? h("div", { class: "msg ok", text: "켜졌어요! 멈추고 싶으시면 \"다음부터는 보내지 마\"라고 하시거나 팀 화면에서 '멈추기'를 눌러 주세요." }) : null,
         c.err ? h("div", { class: "msg err", text: c.err }) : null, dead,
         canOn ? h("div", { class: "actions" }, h("button", { class: "btn small primary", type: "button", text: "이 조건으로 자동화 켜기", onclick: async () => { try { await APP.ax.ruleActivate(r.id, r.revision); c.activated = true; c.err = null; S.axRules[r.project_id] = undefined; } catch (x) { c.err = errText(x); } renderAI(); } })) : null);
     }
@@ -3144,12 +3146,12 @@
             : h("button", { class: "btn small primary", type: "button", text: "보내기", onclick: () => confirmCard(c) }),
           c.editing ? null : h("button", { class: "btn small", type: "button", text: "문안 고치기", onclick: () => { c.editing = true; renderAI(); } }),
           h("button", { class: "btn small", type: "button", text: "취소", onclick: () => { c.status = "cancelled"; APP.ax.cancel(d.id).catch(() => {}); renderAI(); } })) : null,
-        st === "executing" ? h("div", { class: "msg", text: "보내는 중… (모델 답과 따로, 서버 실행 상태입니다)" }) : null,
-        st === "succeeded" ? h("div", { class: "msg ok" }, `보냈습니다 (발송 1건, 실행 기록 ${String(res.execution_id || "").slice(0, 8)}). `, h("a", { href: res.link || "#messages", text: "보낸 메시지 열기" })) : null,
+        st === "executing" ? h("div", { class: "msg", text: "보내는 중이에요…" }) : null,
+        st === "succeeded" ? h("div", { class: "msg ok" }, `보냈어요! (발송 1건, 실행 기록 ${String(res.execution_id || "").slice(0, 8)}) `, h("a", { href: res.link || "#messages", text: "보낸 메시지 열기" })) : null,
         st === "checking" ? h("div", {}, h("div", { class: "msg", text: res.reason }), h("button", { class: "btn small", type: "button", text: "결과 확인", onclick: () => { c.status = "proposed"; confirmCard(c); } })) : null,
-        ["failed", "rejected"].includes(st) ? h("div", { class: "msg err", text: `보내지 않았습니다. ${res.reason || ""}` }) : null,
-        st === "superseded" ? h("div", { class: "msg", style: "color:var(--muted)", text: "고친 새 카드로 바뀌었습니다." }) : null,
-        st === "cancelled" ? h("div", { class: "msg", style: "color:var(--muted)", text: "취소했습니다. 보내지 않았습니다." }) : null, dead);
+        ["failed", "rejected"].includes(st) ? h("div", { class: "msg err", text: `안 보냈어요. ${res.reason || ""}` }) : null,
+        st === "superseded" ? h("div", { class: "msg", style: "color:var(--muted)", text: "고친 새 카드로 바뀌었어요." }) : null,
+        st === "cancelled" ? h("div", { class: "msg", style: "color:var(--muted)", text: "취소했어요. 안 보냈어요." }) : null, dead);
     }
     return null;
   }
@@ -3175,7 +3177,7 @@
       h("div", { class: "m ai-scope", text: `${provider().name} · 읽기와 문안은 바로, 보내기는 카드 확인 후, 반복은 직접 맡기고 버튼으로 켤 때만${AI.lastTask ? ` · 참조 업무: ${AI.lastTask["할 일"]}` : ""}` }),
       h("div", { class: "ai-log", "aria-live": "polite" }, AI.log.length ? AI.log.map((e) => e.who === "sys" ? h("div", { class: "msg", style: "color:var(--muted);text-align:center", text: e.text }) :
         h("div", { class: "bubble-row" + (e.who === "me" ? " mine" : "") }, h("div", { class: "bubble" }, h("div", { class: "txt", text: e.text, style: "white-space:pre-wrap" }), cardEl(e)))) :
-        h("div", { class: "msg", style: "color:var(--muted)", text: "무엇이든 물어보세요. 예: \"내일 편집에 뭐가 빠졌어?\"" }),
+        h("div", { class: "msg", style: "color:var(--muted)", text: "안녕하세요, ODD AI예요. 편하게 물어보세요! 예: \"내일 편집에 뭐가 빠졌어?\"" }),
         AI.busy ? h("div", { class: "msg", style: "color:var(--muted)", text: `${AI.busy}…` }) : null),
       h("form", { class: "quick-bar ai-input", onsubmit: (ev) => { ev.preventDefault(); aiSend(); } },
         h("textarea", { id: "oddai-in", class: "quick-in", rows: 1, "aria-label": "ODD AI에게 보낼 말", placeholder: "메시지 (Enter 보내기, Esc 닫기)", value: AI.input, oninput: (ev) => { AI.input = ev.target.value; }, onkeydown: (ev) => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); aiSend(); } } }),
@@ -3213,7 +3215,7 @@
     setTimeout(tick, 1500); runTimer = setInterval(tick, 60000);
   }
   if (APP) APP.onChange(() => {
-    if (AI.pid && AI.pid !== APP.currentProject) { resetAI(`프로젝트가 ${APP.projectName(APP.currentProject)}(으)로 바뀌어 이전 카드와 자료는 쓸 수 없습니다.`); if (AI.open) renderAI(); }
+    if (AI.pid && AI.pid !== APP.currentProject) { resetAI(`프로젝트가 ${APP.projectName(APP.currentProject)}(으)로 바뀌어서 이전 카드와 자료는 이제 못 써요.`); if (AI.open) renderAI(); }
     if (S.chat.pendingMsg) { const id = S.chat.pendingMsg; S.chat.pendingMsg = null; focusMessage(id); }
     if (S.me && APP.projects.length) { ensureFab(); startRunner(); }   // 패널은 다시 그리지 않는다 (입력 중 초점 유지)
   });
