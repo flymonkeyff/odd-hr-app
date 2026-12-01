@@ -1,4 +1,4 @@
-// ODD HR 데스크톱 앱 (Electron 메인 프로세스)
+// ODD AX 데스크톱 앱 (Electron 메인 프로세스)
 // - 창, 트레이, 로그인할 때 자동 시작
 // - 팀 서버 설정 (설치 파일에 들어 있는 app-config.json, 없으면 첫 화면에서 입력)
 // - 카톡 에이전트 실행 (Windows, Mac에 들어 있음, 화면이 부를 때만 돎)
@@ -17,6 +17,10 @@ const IS_MAC = process.platform === "darwin";
 const START_HIDDEN = process.argv.includes("--hidden");
 let win = null, tray = null, quitting = false;
 
+// Keep the existing Electron profile across the product rename.
+const profileDir = path.join(app.getPath("appData"), "ODD HR");
+fs.mkdirSync(profileDir, { recursive: true });
+app.setPath("userData", profileDir);
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on("second-instance", () => showWindow());
 app.setAppUserModelId("kr.oddhr.app");
@@ -79,7 +83,7 @@ function runAgent(args) {
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 880, minWidth: 940, minHeight: 620,
-    title: "ODD HR",
+    title: "ODD AX",
     show: !START_HIDDEN,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1c1c1e" : "#ffffff",
     titleBarStyle: IS_MAC ? "hiddenInset" : "default",
@@ -105,7 +109,7 @@ function createWindow() {
     // 카톡 에이전트가 있는 PC는 닫기를 눌러도 트레이에 남아 점검을 계속한다
     if (!quitting && (AGENT || IS_MAC)) {
       e.preventDefault(); win.hide();
-      if (AGENT && !app.__toldTray && Notification.isSupported()) { app.__toldTray = true; new Notification({ title: "ODD HR", body: "창을 닫아도 트레이에서 카톡 점검을 계속합니다. 완전히 끄려면 트레이 아이콘에서 '종료'를 누르세요." }).show(); }
+      if (AGENT && !app.__toldTray && Notification.isSupported()) { app.__toldTray = true; new Notification({ title: "ODD AX", body: "창을 닫아도 트레이에서 카톡 점검을 계속합니다. 완전히 끄려면 트레이 아이콘에서 '종료'를 누르세요." }).show(); }
     }
   });
 }
@@ -114,8 +118,8 @@ function showWindow() { if (!win) createWindow(); if (win.isMinimized()) win.res
 function createTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, "build", IS_MAC ? "trayTemplate.png" : "tray.png"));
   tray = new Tray(img.isEmpty() ? nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }) : img);
-  tray.setToolTip("ODD HR");
-  const items = [{ label: "ODD HR 열기", click: showWindow }];
+  tray.setToolTip("ODD AX");
+  const items = [{ label: "ODD AX 열기", click: showWindow }];
   if (AGENT) items.push({ label: "지금 카톡 점검", click: () => { showWindow(); win.webContents.send("oddhr:check-now"); } });
   items.push({ type: "separator" }, { label: "종료", click: () => { quitting = true; app.quit(); } });
   tray.setContextMenu(Menu.buildFromTemplate(items));
@@ -162,7 +166,7 @@ ipcMain.handle("oddhr:oauth", (e, { url, back }) => new Promise((resolve) => {
 const savedPaths = new Set();
 ipcMain.handle("oddhr:save-file", async (e, { name, bytes } = {}) => {
   try {
-    const safe = String(name || "ODD HR.zip").replace(/[\\/:*?"<>|]/g, " ").slice(0, 150);
+    const safe = String(name || "ODD AX.zip").replace(/[\\/:*?"<>|]/g, " ").slice(0, 150);
     if (!/\.zip$/i.test(safe)) return { ok: false, error: "zip 파일만 저장합니다." };
     const parent = BrowserWindow.fromWebContents(e.sender) || undefined;
     const r = await dialog.showSaveDialog(parent, { title: "작업 과정 저장", defaultPath: path.join(app.getPath("documents"), safe), filters: [{ name: "압축 파일", extensions: ["zip"] }] });
@@ -188,7 +192,7 @@ ipcMain.handle("oddhr:scale", (e, v) => {
   return { scale: uiScale, zoom: win && !win.isDestroyed() ? win.webContents.getZoomFactor() : 1 };
 });
 ipcMain.on("oddhr:set-theme", (e, t) => { nativeTheme.themeSource = ["light", "dark"].includes(t) ? t : "system"; });
-ipcMain.handle("oddhr:notify", (e, { title, body }) => { if (Notification.isSupported()) new Notification({ title: String(title || "ODD HR").slice(0, 80), body: String(body || "").slice(0, 240) }).show(); });
+ipcMain.handle("oddhr:notify", (e, { title, body }) => { if (Notification.isSupported()) new Notification({ title: String(title || "ODD AX").slice(0, 80), body: String(body || "").slice(0, 240) }).show(); });
 
 // ---------------------------------------------------------------- 업데이트
 const NO_UPDATE = !app.isPackaged || process.env.ODDHR_NO_UPDATE === "1";
@@ -198,7 +202,7 @@ const installedOnWin = () => {
   if (!IS_WIN) return true;
   const exe = process.execPath.toLowerCase();
   const roots = [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"), process.env.ProgramFiles, process.env["ProgramFiles(x86)"]].filter(Boolean).map((x) => x.toLowerCase());
-  return roots.some((r) => exe.startsWith(r)) && fs.existsSync(path.join(path.dirname(process.execPath), "Uninstall ODD HR.exe"));
+  return roots.some((r) => exe.startsWith(r)) && fs.existsSync(path.join(path.dirname(process.execPath), "Uninstall ODD AX.exe"));
 };
 let splash = null;
 function showSplash(text, force) {
@@ -230,7 +234,7 @@ async function updateNow(info, from) {
     sendUpdate({ state: "installing" });
     // 앱이 말없이 꺼지지 않게: 설정에서 누른 경우에도 안내 창을 띄우고 본 창은 숨긴다
     const msg = IS_WIN ? "설치 프로그램을 여는 중" : "설치하는 중";
-    const sub = IS_WIN ? "설치가 끝나면 ODD HR이 다시 켜집니다" : "잠시 뒤 다시 켜집니다";
+    const sub = IS_WIN ? "설치가 끝나면 ODD AX가 다시 켜집니다" : "잠시 뒤 다시 켜집니다";
     if (!splash || splash.isDestroyed()) { try { showSplash(msg, true); await Promise.race([new Promise((res) => splash.webContents.once("did-finish-load", res)), new Promise((res) => setTimeout(res, 1500))]); } catch (e) {} }
     splashSet(msg, 100, sub);
     if (win && !win.isDestroyed()) win.hide();
@@ -282,7 +286,7 @@ app.whenReady().then(async () => {
   // Mac: 응용 프로그램 폴더 밖(다운로드 폴더 등)에서 켰으면 옮기기를 권한다 → Launchpad와 응용 프로그램에 뜬다
   if (IS_MAC && app.isPackaged && !app.isInApplicationsFolder()) {
     const r = dialog.showMessageBoxSync({ type: "question", buttons: ["응용 프로그램 폴더로 옮기기", "나중에"], defaultId: 0, cancelId: 1,
-      message: "ODD HR을 응용 프로그램 폴더로 옮길까요?", detail: "옮기면 Launchpad와 응용 프로그램에 뜨고, 자동 업데이트가 됩니다." });
+      message: "ODD AX를 응용 프로그램 폴더로 옮길까요?", detail: "옮기면 Launchpad와 응용 프로그램에 뜨고, 자동 업데이트가 됩니다." });
     if (r === 0) { try { if (app.moveToApplicationsFolder()) return; } catch (e) { dialog.showErrorBox("옮기지 못했습니다", String(e.message || e)); } }
   }
   if (await startupUpdate()) return;          // 새 버전을 설치하러 간다 (앱은 곧 다시 켜진다)

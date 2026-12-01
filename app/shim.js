@@ -1,4 +1,4 @@
-/* ODD HR 앱 연결부
+/* ODD AX 앱 연결부
  *  - 팀 서버(Supabase) 연결, 첫 실행 코드 입력, PM 로그인과 프로젝트 만들기
  *  - 화면(desk.js)이 쓰는 저장소 인터페이스를 서버 위에 구현 (claude.use("db") 형태 유지)
  *  - PC 카톡 에이전트 연결 (Windows PM)
@@ -435,7 +435,7 @@
     const NAMES = { tasks: "할 일", goals: "목표", meetings: "미팅", flags: "확인할 것", quick: "내 메모", messages: "메시지", files: "드라이브", weekly: "주간 업데이트", forms: "양식" };
     const cnt = Object.keys(NAMES).map((c) => [NAMES[c], by(c).length]).filter(([, n]) => n);
     put("읽어 보기.txt", [
-      `ODD HR 작업 과정 · ${proj.name}`, "",
+      `ODD AX 작업 과정 · ${proj.name}`, "",
       `저장한 때: ${dt(new Date())}`, `저장한 사람: ${who(App.uid)}`,
       `프로젝트 시작: ${dt(proj.created_at)}`, proj.deadline ? `마감: ${proj.deadline}${proj.deadline_label ? " (" + proj.deadline_label + ")" : ""}` : "", "",
       "팀원", ...members.map((m) => `- ${m.name} · ${m.role}${m.is_pm && m.role !== "PM" ? " · PM" : ""}${m.stage ? " · 마지막 단계: " + m.stage : ""}`), "",
@@ -613,7 +613,7 @@
   gate.className = "gate";
   gate.setAttribute("role", "dialog");
   gate.setAttribute("aria-modal", "true");
-  gate.setAttribute("aria-label", "ODD HR 시작");
+  gate.setAttribute("aria-label", "ODD AX 시작");
   const el = (tag, props, ...kids) => {
     const e = document.createElement(tag);
     Object.entries(props || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v); });
@@ -623,7 +623,7 @@
   const LOGO = App.logo = '<svg viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg>';
   function frame(title, sub, ...body) {
     gate.textContent = "";
-    const logo = el("div", { class: "gate-logo" }); logo.innerHTML = LOGO + '<span>HR</span>';
+    const logo = el("div", { class: "gate-logo" }); logo.innerHTML = LOGO + '<span>AX</span>';
     gate.appendChild(el("div", { class: "gate-card" }, logo, el("h1", { text: title }), sub ? el("p", { class: "gate-sub", text: sub }) : null, ...body));
     if (!gate.isConnected) document.body.appendChild(gate);
     const f = gate.querySelector("input, select, button"); if (f) f.focus();
@@ -753,7 +753,7 @@
   function screenCode(code, pname, r) {
     const copy = el("button", { class: "btn", type: "button", text: "코드 복사" });
     copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(code); copy.textContent = "복사했습니다"; } catch (e) { copy.textContent = "길게 눌러 선택하세요"; } });
-    frame("팀원에게 코드를 나눠 주세요", `${pname} 입장 코드입니다. 팀원은 ODD HR을 설치하고 이 코드를 넣으면 들어옵니다. 설정의 팀원 탭에서 언제든 다시 보고 새로 발급할 수 있습니다.`,
+    frame("팀원에게 코드를 나눠 주세요", `${pname} 입장 코드입니다. 팀원은 ODD AX를 설치하고 이 코드를 넣으면 들어옵니다. 설정의 팀원 탭에서 언제든 다시 보고 새로 발급할 수 있습니다.`,
       el("div", { class: "gate-code", text: code }),
       r && r.field ? el("p", { class: "gate-about", text: `AX 분야: ${r.field}. 팀 도구와 인계 기준을 담았습니다. 팀 화면에서 바꿀 수 있습니다.` }) : null,
       r && r.axError ? el("p", { class: "gate-msg", text: `프로젝트는 만들었지만 AX 분야는 담지 못했습니다 (${r.axError}). 팀 화면에서 다시 고르세요.` }) : null,

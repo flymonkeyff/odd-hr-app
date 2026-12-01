@@ -9,7 +9,7 @@ Mac 카카오톡은 Windows처럼 대화 창의 글을 바깥 프로그램에 �
 
 2. 열린 창 직접 읽기 (실험)
    설정에서 켜면, 점검할 때 카카오톡을 잠깐 앞으로 가져와 대화 창을 전체 선택·복사해 읽고 클립보드를 되돌린다.
-   ODD HR 앱에 '손쉬운 사용' 권한이 필요하다 (시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용).
+   ODD AX 앱에 '손쉬운 사용' 권한이 필요하다 (시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용).
    점검 순간 키보드 입력이 카카오톡으로 갈 수 있어, 쓰는 중이면 점검 간격을 길게 둔다.
 
 카카오톡에는 아무것도 보내지 않는다.
@@ -166,7 +166,7 @@ def read_messages(room: str, last_n: int = 0) -> list[dict]:
             msgs.extend(_live_read(room_n))
         except Exception as e:
             if not msgs:
-                raise RuntimeError(f"카카오톡 창을 읽지 못했습니다 ({e}). ODD HR에 '손쉬운 사용' 권한을 주세요.")
+                raise RuntimeError(f"카카오톡 창을 읽지 못했습니다 ({e}). ODD AX에 '손쉬운 사용' 권한을 주세요.")
     # 같은 메시지가 여러 파일에 겹쳐도 한 번만 (에이전트가 이미 본 것은 또 거른다)
     seen, out = set(), []
     for m in msgs:

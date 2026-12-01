@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://gmail.googleapis.com https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in;">
-<title>ODD HR</title>
+<title>ODD AX</title>
 
 <style>
 :root { --ic-team: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.5%22%20r%3D%223.2%22/%3E%3Cpath%20d%3D%22M3.5%2019.5c.6-3.2%202.8-5%205.5-5s4.9%201.8%205.5%205%22/%3E%3Ccircle%20cx%3D%2216.8%22%20cy%3D%229.3%22%20r%3D%222.6%22/%3E%3Cpath%20d%3D%22M15.6%2014.6c2.6-.3%204.4%201.3%204.9%204.4%22/%3E%3C/svg%3E"); --ic-messages: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M4%206.5A2.5%202.5%200%200%201%206.5%204h11A2.5%202.5%200%200%201%2020%206.5v8a2.5%202.5%200%200%201-2.5%202.5H10l-4.5%203.5V17H6.5A2.5%202.5%200%200%201%204%2014.5z%22/%3E%3Cpath%20d%3D%22M8%209h8M8%2012.5h5%22/%3E%3C/svg%3E"); --ic-drive: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M3.5%207.5A2%202%200%200%201%205.5%205.5h4l2%202.2h7a2%202%200%200%201%202%202v7.8a2%202%200%200%201-2%202h-13a2%202%200%200%201-2-2z%22/%3E%3Cpath%20d%3D%22M12%2011.5v5M9.6%2013.8%2012%2011.5l2.4%202.3%22/%3E%3C/svg%3E"); --ic-forms: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M6.5%203.5h7l4%204v12a1%201%200%200%201-1%201h-10a1%201%200%200%201-1-1v-15a1%201%200%200%201%201-1z%22/%3E%3Cpath%20d%3D%22M13.5%203.5v4h4M8.5%2012h7M8.5%2015.5h7M8.5%208.5h2.5%22/%3E%3C/svg%3E"); --ic-more: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2212%22%20r%3D%221.3%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.3%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2212%22%20r%3D%221.3%22/%3E%3C/svg%3E"); --ic-settings: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.7%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M12%202.8v2.4M12%2018.8v2.4M21.2%2012h-2.4M5.2%2012H2.8M18.5%205.5l-1.7%201.7M7.2%2016.8l-1.7%201.7M18.5%2018.5l-1.7-1.7M7.2%207.2%205.5%205.5%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%226.6%22/%3E%3C/svg%3E"); }
@@ -735,13 +735,51 @@ input.toggle:focus-visible { box-shadow: 0 0 0 3px var(--focus) !important; }
   --green: var(--muted); --green-text: var(--ink); --green-soft: var(--fill);
   --indigo-text: var(--ink); --indigo-soft: var(--fill);
 }
+
+/* Surfaces carry navigation; work lists use typography and compact separators. */
+.rail-toggle,.workspace-tabs { display:none }
+@media(min-width:861px){
+  .side-closed .app { grid-template-columns:84px minmax(0,1fr) }
+  .side-closed nav.side { padding-inline:6px;align-items:center }
+  .side-closed nav.side > :not(.logo):not(.rail-toggle),.side-closed .logo .word { display:none }
+  nav.side .rail-toggle { margin:-14px 0 -10px 1px;border-radius:9px }
+  nav.side .rail-toggle:hover { background:var(--fill) }
+  .side-closed.mac-app main::before,.side-closed .mac-app main::before { left:0 }
+  .rail-toggle { display:grid;place-items:center;width:36px;height:36px;flex:none;border:none;background:transparent;cursor:pointer;color:var(--ink) }
+  .rail-toggle span { width:21px;height:16px;border:1.6px solid currentColor;border-radius:4px;position:relative }
+  .rail-toggle span::before { content:"";position:absolute;left:5px;top:1px;bottom:1px;border-left:1.5px solid currentColor }
+  .workspace-tabs { display:flex;gap:32px;align-items:center;white-space:nowrap }
+  .workspace-tabs a { color:var(--muted);font-size:14px }
+  .workspace-tabs a[aria-current] { color:var(--ink);font-weight:700 }
+  .topbar .searchbox { min-width:0;margin-left:auto }
+}
+.box:not(.chat):not(.chat-list):not(.judge),.card { box-shadow:none;background:var(--bg);border-color:var(--sep) }
+.btn.primary:not(.danger){background:var(--ink);color:var(--bg)}
+.menu a[aria-current="page"]{border-radius:999px}
+.work-item { border-radius:12px;padding-inline:8px }
+.work-item>.row { width:100%;background:transparent }
+.work-state { margin-inline:8px;font-size:12px;font-weight:600 }
+.work-item.state-risk {background:#b52424;color:white}
+.work-item.state-normal {background:#ffe58a;color:#211b00}
+.work-item.state-relaxed {background:#a8e0b8;color:#092b13}
+.work-item.state-done {background:#191919;color:white}
+.work-item:is(.state-risk,.state-normal,.state-relaxed,.state-done) :is(.row,.linklike,.t,.m,.work-state){color:inherit}
+.progress-edit {padding:5px 8px;font-size:13px;color:var(--ink)}
+.progress-edit summary {cursor:pointer;width:fit-content}
+.progress-edit form {display:flex;align-items:center;gap:5px;margin-block:6px}
+.progress-edit input {width:5em}
+@media(min-width:1300px){body:has(.ai-panel) .app>main{padding-right:460px}}
+.goal-plan {border:1px solid var(--sep);border-radius:14px;padding:12px}
+.goal-plan label {display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0}
+.goal-plan input[type=checkbox]{width:16px;height:16px}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="app">
-  <nav class="side" aria-label="ODD HR 메뉴">
-    <div class="logo" aria-label="ODD HR"><svg class="mark" viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg><span class="word">HR</span></div>
+  <nav class="side" id="workspace-side" aria-label="ODD AX 메뉴">
+    <div class="logo" aria-label="ODD AX"><svg class="mark" viewBox="0 0 201 128" aria-hidden="true"><circle cx="64" cy="64" r="64"/><path d="M106 0A64 64 0 0 1 106 128Z"/><path d="M169 8.57A64 64 0 0 1 169 119.43Z"/></svg><span class="word">AX</span></div>
+    <button id="rail-toggle" class="rail-toggle" type="button" aria-controls="menu" aria-label="사이드바 숨기기"><span aria-hidden="true"></span></button>
     <div class="projsel" id="projsel"></div>
     <div class="menu" id="menu"></div>
     <div class="foot">

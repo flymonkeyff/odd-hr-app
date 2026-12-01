@@ -155,7 +155,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   const props = await asAdmin(`select data from docs where collection='tasks' and data->>'상태'='제안'`);
   const flags = await asAdmin(`select data from docs where collection='flags'`);
   ok(props.length >= 2, `카톡 제안 ${props.length}건이 서버에 올라간다`);
-  ok(props.every((r) => r.data["작성"] === "ODD HR 작성"), "제안에 ODD HR 작성 표시");
+  ok(props.every((r) => r.data["작성"] === "ODD AX 작성"), "제안에 ODD AX 작성 표시");
   ok(flags.length === 1 && !JSON.stringify(flags[0].data).includes("집안일"), "민감한 메시지는 원문 없이 확인 필요로만 올라간다");
   await shot(pm, "06-agents");
 
@@ -515,6 +515,10 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("0.7.0 PM 홈 (1366×768)");
   await pm.setViewportSize({ width: 1366, height: 768 }); await fresh(pm); await go(pm, "home");
+  await pm.click(".rail-toggle");
+  ok(!(await pm.isVisible("#menu")), "사이드바를 접어도 토글이 남는다");
+  await pm.click(".rail-toggle");
+  ok(await pm.isVisible("#menu"), "같은 토글로 사이드바 복귀");
   const jb = await pm.evaluate(() => { const b = document.querySelector(".judge"); const r = b && b.getBoundingClientRect(); const row = b && b.querySelector(".row"); return r ? { top: r.top, row: row ? row.getBoundingClientRect().bottom : null } : null; });
   ok(jb && jb.top < 300 && jb.row && jb.row < 768, `판단 요청(대상·이유·다음 행동)이 첫 화면에 보인다 (${jb && Math.round(jb.top)}px)`);
   ok((await pm.textContent(".judge")).includes("엔딩 자막 검토 받기") && (await pm.textContent(".judge")).includes("홍길동"), "검토 요청이 대상과 함께 맨 위에");
@@ -614,6 +618,23 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await fresh(ed); await go(ed, "home");
   const edHome = await ed.textContent("#main");
   ok(edHome.includes("지금 시작할 일") && edHome.includes("다음 인수 건") && edHome.includes("음원 수신 기록 없음"), "팀원 홈: 지금 할 일과 다음 인수 건(빠진 자료)부터");
+  const inline = ed.locator(".work-item").filter({ hasText: "A편 편집" }).first();
+  await inline.locator("summary").click();
+  await inline.getByRole("spinbutton").fill("45");
+  await inline.getByRole("button", { name: "저장", exact: true }).click();
+  await ed.waitForFunction(() => document.body.textContent.includes("진행 중 · 45%"));
+  ok((await asAdmin("select data->'작업 진척' as pct from docs where id='axA'"))[0].pct === 45, "홈에서 입력한 작업 진척을 서버에 저장");
+  await go(ed, "goals");
+  await ed.selectOption("#gproj", await ed.evaluate(id => window.oddhrApp.projectName(id), P7));
+  await ed.fill("#gname", "리디자인 테스트 목표");
+  const linked = ed.locator('input[name="linkedTask"][value="axA"]');
+  if (await linked.count()) {
+    await linked.check();
+    await ed.locator("#gname").locator("xpath=ancestor::form").getByRole("button", { name: "추가", exact: true }).click();
+    await ed.waitForFunction(() => Array.from(document.querySelectorAll(".goal")).some(el => el.textContent.includes("리디자인 테스트 목표") && el.textContent.includes("45%")));
+    ok(true, "목표 카드에 연결된 과업의 진행률이 반영된다");
+  }
+  await go(ed, "home");
   await ed.click('section[aria-label="다음 인수 건"] button.row'); await ed.waitForTimeout(300);
   ok((await ed.textContent("#drawer")).includes("보완 요청 1회 전송") && (await ed.textContent("#drawer")).includes("담당자 인수 전"), "수신·보완 요청·인수를 따로 보여 준다");
   ok((await ed.locator(".handoff-track .received").count()) === 1 && (await ed.locator(".handoff-track .missing").count()) > 0, "도착한 실제 파일과 누락된 인계 자료를 나눠 표시한다");
