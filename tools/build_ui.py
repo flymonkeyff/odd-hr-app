@@ -405,6 +405,8 @@ input.toggle:focus-visible { box-shadow: 0 0 0 3px var(--focus) !important; }
 .intro-summary dt { color: #6e6e73; } .intro-summary dd { margin: 0; font-weight: 600; color: #151515; overflow-wrap: anywhere; }
 .intro-err { margin: 0; color: #b3260c; font-size: 13.5px; } .intro-err:empty { display: none; }
 .intro-skip { position: fixed; top: 18px; right: 20px; border: 0; background: none; color: #6e6e73; font-size: 14px; }
+.intro-cancel { position: fixed; top: 18px; left: 20px; border: 0; background: none; color: #6e6e73; font-size: 14px; }
+.intro-chips button.big { padding: 10px 20px; font-size: 15px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .intro-capsule.grow { animation: none; } }
 .gate-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gate-chips button { border: 1px solid var(--sep-strong); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
@@ -682,6 +684,7 @@ NEW_VIEWS = r'''
       h("form", { class: "form", onsubmit: (e) => { e.preventDefault(); const c = joinCode.value.trim(); if (!c) return; appAct("settings", async () => { await APP.joinProject({ code: c, name: cur.name || "팀원", role: cur.role || "기획" }); joinCode.value = ""; }, "새 프로젝트에 들어왔습니다. 팀원 탭에서 내 역할을 확인하세요."); } },
         h("label", { class: "field" }, "다른 프로젝트 코드 넣기", joinCode),
         h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit", text: "들어가기" }))),
+      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "인트로 다시 보기", onclick: () => APP.replayIntro() })),
       !APP.isAnon ? h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "새 프로젝트 만들기", onclick: () => APP.showCreateProject() }), h("span", { class: "msg", style: "color:var(--muted)", text: "만들면 입장 코드가 바로 나옵니다. 코드는 팀원 탭에서도 봅니다." })) : null);
 
     const agentBox = APP.agentAvailable && APP.isPMAny() ? agentSettings() : null;

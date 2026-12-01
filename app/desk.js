@@ -2405,6 +2405,10 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.7.5", title: "누구나 보는 첫 인트로", items: [
+      ["처음 켤 때 인트로", "앱을 처음 켜면 누구에게나 '반가워요!' 다음 '어떻게 시작할까요?'가 나옵니다. 코드로 참여하면 같은 화면에서 코드·이름·역할만 답하면 바로 들어갑니다.", null],
+      ["새 프로젝트도 같은 흐름", "프로젝트를 새로 만들 때마다 질문에 답하며 이름·역할·관리자 수·기능을 정합니다. 앱 안에서 열었으면 왼쪽 위 '닫기'로 돌아갈 수 있습니다.", () => go("settings")],
+      ["인트로 다시 보기", "설정에서 언제든 인트로를 다시 볼 수 있습니다.", () => go("settings")]] },
     { v: "0.7.4", title: "ODD AX", items: [
       ["이름이 ODD AX로", "ODD HR이 ODD AX가 됐습니다. 기록과 설정은 그대로 이어집니다.", null],
       ["사이드바 접기", "왼쪽 위 버튼으로 사이드바를 숨기거나 다시 열 수 있습니다.", null],
@@ -2664,6 +2668,7 @@
       h("form", { class: "form", onsubmit: (e) => { e.preventDefault(); const c = joinCode.value.trim(); if (!c) return; appAct("settings", async () => { await APP.joinProject({ code: c, name: cur.name || "팀원", role: cur.role || "기획" }); joinCode.value = ""; }, "새 프로젝트에 들어왔습니다. 팀원 탭에서 내 역할을 확인하세요."); } },
         h("label", { class: "field" }, "다른 프로젝트 코드 넣기", joinCode),
         h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit", text: "들어가기" }))),
+      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "인트로 다시 보기", onclick: () => APP.replayIntro() })),
       !APP.isAnon ? h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "새 프로젝트 만들기", onclick: () => APP.showCreateProject() }), h("span", { class: "msg", style: "color:var(--muted)", text: "만들면 입장 코드가 바로 나옵니다. 코드는 팀원 탭에서도 봅니다." })) : null);
 
     const agentBox = APP.agentAvailable && APP.isPMAny() ? agentSettings() : null;

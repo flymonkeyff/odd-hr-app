@@ -718,7 +718,9 @@
   const INTRO_FEATURES = [["handoff", "업무 인계"], ["messenger", "팀 메신저"], ["meeting", "회의 정리"], ["stages", "단계·역할·마감"], ["issues", "지연 신호"], ["briefing", "진행 브리핑"],
     ["review", "파일·버전 검토"], ["schedule", "일정 충돌 확인"], ["intake", "요청 접수"], ["delivery", "납품·제출 확인"], ["automation", "반복 업무 자동화"], ["insight", "업무량·비효율 보기"], ["knowledge", "결정 기록 찾기"]];
   const INTRO_ROLES = ["PM", "기획", "디자인", "촬영", "편집"];
-  function screenIntro() {
+  // mode: "welcome" = 앱을 처음 켤 때 (반가워요 → 어떻게 시작할까요? → 코드로 참여 / 새 프로젝트), "create" = 프로젝트를 새로 만들 때마다
+  function screenIntro(opts) {
+    const mode = (opts && opts.mode) || "create";
     const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sleep = (ms) => new Promise((ok) => setTimeout(ok, reduced ? 0 : ms));
     const model = { name: "", me: "", roles: "", pm: 1, features: [] };
@@ -747,11 +749,20 @@
     const wheelBox = el("div", { class: "intro-wheel-box" }, wheel);
     const summary = el("dl", { class: "intro-summary" });
     const controls = el("div", { class: "intro-controls", hidden: true }, summary, chips, wheelBox, bar, black, err);
-    const skip = el("button", { class: "intro-skip", type: "button", text: "건너뛰기", onclick: () => { ++epoch; introDone(); gate.classList.remove("intro-gate"); screenCreateProject(true); } });
-    gate.append(skip, el("div", { class: "intro-stage" }, capsule, controls), say);
+    const leave = () => { ++epoch; gate.classList.remove("intro-gate"); };
+    // 건너뛰기: 처음 화면이면 예전 시작 화면, 프로젝트 만들기면 예전 입력 칸으로
+    const skip = el("button", { class: "intro-skip", type: "button", text: "건너뛰기", onclick: () => { leave(); introDone(); if (step >= 8 || mode === "welcome" && step < 1) screenWelcome(); else screenCreateProject(!App.projects.length); } });
+    // 이미 쓰는 사람이 앱 안에서 연 경우(새 프로젝트, 인트로 다시 보기)는 닫고 돌아갈 수 있다
+    const cancel = App.projects.length ? el("button", { class: "intro-cancel", type: "button", text: "닫기", onclick: () => { leave(); gate.textContent = ""; gate.remove(); App.emit(); } }) : null;
+    gate.append(skip, cancel || "", el("div", { class: "intro-stage" }, capsule, controls), say);
     if (!gate.isConnected) document.body.appendChild(gate);
-    const Q = ["반가워요!", "어떤 프로젝트를 생성할까요?", "팀원들에게 보일 내 이름은요?", "팀원의 역할을 적어주세요.", "관리자는 몇 명인가요?", "장바구니에 원하시는 기능을 담아주세요!", "다 담으셨나요?", "이렇게 시작할게요"];
-    const HINT = ["", "예: 양천경찰서 홍보 영상", "예: 김피엠", "예: 기획, 촬영, 편집", "", "", "", ""];
+    // 0 인사 · 1~7 프로젝트 만들기 · 8 시작 방법 · 9~11 코드로 참여
+    const Q = ["반가워요!", "어떤 프로젝트를 생성할까요?", "팀원들에게 보일 내 이름은요?", "팀원의 역할을 적어주세요.", "관리자는 몇 명인가요?", "장바구니에 원하시는 기능을 담아주세요!", "다 담으셨나요?", "이렇게 시작할게요",
+      "어떻게 시작할까요?", "PM에게 받은 프로젝트 코드를 적어 주세요.", "팀원들에게 보일 내 이름은요?", "내 역할을 골라 주세요."];
+    const HINT = ["", "예: 양천경찰서 홍보 영상", "예: 김피엠", "예: 기획, 촬영, 편집", "", "", "", "", "", "ODD-XXXX-XXXX", "예: 홍길동", ""];
+    const join = { code: "", name: "", role: "" };
+    const fmtCode = (v) => { const raw = String(v).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^ODD/, "").slice(0, 8); return raw ? "ODD-" + raw.slice(0, 4) + (raw.length > 4 ? "-" + raw.slice(4) : "") : ""; };
+    input.addEventListener("input", () => { if (step === 9) input.value = fmtCode(input.value); });
     const rolesOf = (t) => INTRO_ROLES.filter((r) => t.includes(r));
     async function typeOut(text, id) {
       while (line.textContent && !reduced) { line.textContent = [...line.textContent].slice(0, -1).join(""); await sleep(18); if (id !== epoch) return false; }
@@ -764,18 +775,32 @@
       if (step === 5) INTRO_FEATURES.forEach(([k, l]) => chips.appendChild(el("button", { type: "button", "aria-pressed": String(model.features.includes(k)), text: l,
         onclick: () => { model.features = model.features.includes(k) ? model.features.filter((x) => x !== k) : [...model.features, k]; drawChips(); black.textContent = `선택 완료 (${model.features.length})`; } })));
       if (step === 6) [["더 담기", () => go(5)], ["네", () => go(7)]].forEach(([l, fn], i) => chips.appendChild(el("button", { type: "button", class: i ? "yes" : "", text: l, onclick: fn })));
+      if (step === 8) [["코드로 참여", () => go(9)], ["새 프로젝트 만들기", () => { introDone(); if (App.session && !App.isAnon) go(1); else { leave(); screenPmLogin(); } }]].forEach(([l, fn]) => chips.appendChild(el("button", { type: "button", class: "big", text: l, onclick: fn })));
+      if (step === 11) ROLES_JOIN.forEach((r) => chips.appendChild(el("button", { type: "button", "aria-pressed": String(join.role === r), text: r === "PM" ? "PM (보조)" : r, onclick: () => joinNow(r) })));
+    }
+    async function joinNow(role) {
+      join.role = role; drawChips(); err.textContent = "";
+      chips.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      try {
+        if (!App.session) { const { data, error } = await sb.auth.signInAnonymously(); if (error) throw error; App.session = data.session; }
+        await App.joinProject({ code: join.code, name: join.name, role });
+        introDone(); leave(); await start();
+      } catch (e) {
+        err.textContent = (e && e.message) ? friendly(e) : "들어가지 못했습니다.";
+        if (/코드/.test(err.textContent)) { const m = err.textContent; await go(9); err.textContent = m; } else drawChips();
+      }
     }
     async function go(i) {
       const id = ++epoch; step = i; controls.hidden = true; err.textContent = "";
       if (i === 0 && !reduced) await sleep(1000);   // 0~0.3초 원이 생기고, 0.3~1초 옆으로 늘어난 뒤 타이핑
       if (!(await typeOut(Q[i], id))) return;
       say.textContent = Q[i];
-      if (i === 0) { await sleep(900); if (id === epoch) go(1); return; }
-      // 직접 쓰는 답(이름·역할)만 채팅 바를 보이고, 고르는 단계는 버튼만 둔다
-      const typing = i >= 1 && i <= 3;
-      bar.hidden = !typing; wheelBox.hidden = i !== 4; chips.hidden = !(i === 5 || i === 6);
+      if (i === 0) { await sleep(900); if (id === epoch) go(mode === "welcome" ? 8 : 1); return; }
+      // 직접 쓰는 답(이름·역할·코드)만 채팅 바를 보이고, 고르는 단계는 버튼만 둔다
+      const typing = (i >= 1 && i <= 3) || i === 9 || i === 10;
+      bar.hidden = !typing; wheelBox.hidden = i !== 4; chips.hidden = ![5, 6, 8, 11].includes(i);
       black.hidden = !(i === 4 || i === 5 || i === 7); summary.hidden = i !== 7;
-      if (typing) { input.value = i === 1 ? model.name : i === 2 ? model.me : model.roles; input.placeholder = HINT[i]; input.setAttribute("aria-label", Q[i]); }
+      if (typing) { input.value = i === 1 ? model.name : i === 2 ? model.me : i === 3 ? model.roles : i === 9 ? join.code : join.name; input.placeholder = HINT[i]; input.setAttribute("aria-label", Q[i]); input.maxLength = i === 9 ? 20 : 80; }
       if (i === 4) { black.textContent = "다음"; setTimeout(() => { wheel.scrollTop = (model.pm - 1) * ROW; syncWheel(); }, 0); }
       if (i === 5) black.textContent = `선택 완료 (${model.features.length})`;
       if (i === 7) {
@@ -786,11 +811,13 @@
          ["담은 기능", model.features.map((k) => (INTRO_FEATURES.find((f) => f[0] === k) || [k, k])[1]).join(", ") || "기본 구성 (나중에 팀 화면에서 고르기)"]].forEach(([k, v]) => summary.append(el("dt", { text: k }), el("dd", { text: v })));
       }
       drawChips(); controls.hidden = false;
-      const f = typing ? input : i === 4 ? wheel : i === 6 ? chips.querySelector(".yes") : i === 5 ? chips.querySelector("button") : black; if (f) f.focus();
+      const f = typing ? input : i === 4 ? wheel : i === 6 ? chips.querySelector(".yes") : [5, 8, 11].includes(i) ? chips.querySelector("button") : black; if (f) f.focus();
     }
     function answer(raw) {
       const t = String(raw || "").trim();
-      if (step >= 1 && step <= 3 && !t) { err.textContent = "답을 입력해 주세요."; return; }
+      if (((step >= 1 && step <= 3) || step === 10) && !t) { err.textContent = "답을 입력해 주세요."; return; }
+      if (step === 9) { if (t.replace(/[^A-Z0-9]/g, "").length < 11) { err.textContent = "코드 8자리를 모두 넣어 주세요 (ODD-XXXX-XXXX)."; return; } join.code = t; go(10); return; }
+      if (step === 10) { join.name = t.slice(0, 40); go(11); return; }
       if (step === 1) model.name = t.slice(0, 80);
       if (step === 2) model.me = t.slice(0, 40);
       if (step === 3) model.roles = t.slice(0, 120);
@@ -809,9 +836,10 @@
         introDone(); gate.classList.remove("intro-gate"); screenCode(r.code, model.name, r.axError ? r : { field: ax ? `담은 기능 ${model.features.length}개` : "" });
       } catch (e) { err.textContent = (e && e.message) || "만들지 못했습니다."; busy(black, false, "확인하고 시작하기"); }
     });
-    go(0);
+    // 인사는 처음 한 번만. 이미 본 사람이 프로젝트를 새로 만들면 바로 "어떤 프로젝트를 생성할까요?"부터
+    go(mode === "welcome" || introPending() || (opts && opts.replay) ? 0 : 1);
   }
-  App.replayIntro = () => { try { localStorage.removeItem(INTRO_KEY); } catch (e) {} };
+  App.replayIntro = () => { try { localStorage.removeItem(INTRO_KEY); } catch (e) {} screenIntro({ mode: "welcome", replay: true }); };
 
   function screenCreateProject(first) {
     const name = el("input", { id: "g-pname", placeholder: "예: 양천경찰서 영상", maxlength: "80" });
@@ -872,19 +900,24 @@
   async function start() {
     const { data: { session } } = await sb.auth.getSession();
     App.session = session;
-    if (!session) { screenWelcome(); return; }
+    if (!session) { if (introPending()) screenIntro({ mode: "welcome" }); else screenWelcome(); return; }
     App.uid = session.user.id;
     App.isAnon = !!session.user.is_anonymous;
     App.email = session.user.email || null;
     try { await loadProjects(); } catch (e) { screenError(friendly(e)); return; }
-    if (!App.projects.length) { if (App.isAnon) screenWelcome(); else if (introPending()) screenIntro(); else screenCreateProject(true); return; }
+    if (!App.projects.length) {
+      if (App.isAnon) { if (introPending()) screenIntro({ mode: "welcome" }); else screenWelcome(); }
+      else if ((App.archived || []).some((p) => isPM(p.id))) screenCreateProject(true);   // 끝낸 프로젝트가 있으면 '다시 열기'가 있는 화면부터
+      else screenIntro({ mode: "create" });
+      return;
+    }
     try { await loadDocs(); } catch (e) { screenError(friendly(e)); return; }
     listen();
     gate.remove();
     resolveReady();
     App.emit();
   }
-  App.showCreateProject = () => screenCreateProject(false);
+  App.showCreateProject = () => screenIntro({ mode: "create" });   // 프로젝트를 새로 만들 때도 같은 질문 흐름
   App.showCode = screenCode;
 
   // 처음 실행
