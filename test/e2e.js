@@ -72,14 +72,20 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("PM: 첫 실행 → 계정 만들기 → 프로젝트 만들기");
   const pm = await open("PM", { agentOn: true });
-  await pm.waitForSelector(".gate");
-  await shot(pm, "01-welcome");
-  await pm.click("text=이메일로 로그인");
-  await pm.fill("#g-email", "pm@odd.test"); await pm.fill("#g-pw", "secret123");
-  await pm.click("text=PM 계정 만들기");
+  const introLine = (p, t) => p.waitForFunction((t) => { const l = document.querySelector(".intro-line"), c = document.querySelector(".intro-controls"); return l && l.textContent === t && c && !c.hidden; }, t, { timeout: 8000 });
   await pm.waitForSelector(".intro-capsule", { timeout: 8000 });
   await pm.waitForFunction(() => document.querySelector(".intro-line").textContent.includes("반가워요"), null, { timeout: 5000 });
-  ok(true, "PM이 처음 프로젝트를 만들 때 인트로가 '반가워요!'로 시작한다");
+  ok(true, "앱을 처음 켜면 누구에게나 인트로가 '반가워요!'로 시작한다");
+  await introLine(pm, "어떻게 시작할까요?");
+  const startChoices = await pm.$$eval(".intro-chips button", (bs) => bs.map((b) => b.textContent));
+  ok(startChoices.join(",") === "코드로 참여,새 프로젝트 만들기", `인사 뒤에 시작 방법을 묻는다 (${startChoices.join(", ")})`);
+  await shot(pm, "01-welcome");
+  await pm.click('.intro-chips button:text-is("새 프로젝트 만들기")');
+  await pm.waitForSelector("#g-email");
+  await pm.fill("#g-email", "pm@odd.test"); await pm.fill("#g-pw", "secret123");
+  await pm.click("text=PM 계정 만들기");
+  await introLine(pm, "어떤 프로젝트를 생성할까요?");
+  ok(true, "로그인하면 인사 없이 바로 프로젝트 질문으로 이어진다");
   await pm.click(".intro-skip");
   await pm.waitForSelector("#g-pname", { timeout: 8000 }).catch(async () => { console.log("gate:", await pm.textContent(".gate").catch(() => "-"), errs); await shot(pm, "err-signup"); });
   const chipsT = await pm.$$eval(".gate-chips button", (bs) => bs.map((b) => `${b.textContent}:${b.getAttribute("aria-checked")}`));
@@ -100,6 +106,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("팀원: 코드로 들어오기");
   const ed = await open("팀원", { agentOn: false });
+  await ed.waitForSelector(".intro-capsule", { timeout: 8000 }); await ed.click(".intro-skip");   // 예전 입력 화면으로 (건너뛰기)
   await ed.waitForSelector("#g-code");
   await ed.fill("#g-code", code.toLowerCase().replace(/-/g, ""));
   ok((await ed.inputValue("#g-code")) === code, "코드 칸이 ODD-XXXX-XXXX로 정리된다");
@@ -117,6 +124,25 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await ed.click(".mcard.me button[type=submit]"); await ed.waitForTimeout(400);
   ok((await ed.textContent(".mcard.me")).includes("v02 컷 정리 중"), "팀원이 내 단계를 바꾼다");
   await shot(ed, "03-team-member");
+
+  console.log("팀원: 인트로에서 코드로 참여");
+  {
+    const t3 = await open("팀원3", { agentOn: false });
+    await introLine(t3, "어떻게 시작할까요?");
+    await t3.click('.intro-chips button:text-is("코드로 참여")');
+    await introLine(t3, "PM에게 받은 프로젝트 코드를 적어 주세요.");
+    await t3.fill("#intro-in", code.toLowerCase().replace(/-/g, "")); await t3.dispatchEvent("#intro-in", "input");
+    ok((await t3.inputValue("#intro-in")) === code, "인트로 채팅 바에서도 코드가 ODD-XXXX-XXXX로 정리된다");
+    await t3.keyboard.press("Enter");
+    await introLine(t3, "팀원들에게 보일 내 이름은요?"); await t3.fill("#intro-in", "인트로팀원"); await t3.keyboard.press("Enter");
+    await introLine(t3, "내 역할을 골라 주세요.");
+    await t3.click('.intro-chips button:text-is("디자인")');
+    await t3.waitForSelector(".gate", { state: "detached", timeout: 8000 });
+    const m3 = await asAdmin(`select role from members where name='인트로팀원'`);
+    ok(m3.length === 1 && m3[0].role === "디자인", "인트로의 질문에 답하면 그대로 팀에 들어온다");
+    await adminQ(`delete from members where name='인트로팀원'`);
+    await t3.context().close();
+  }
 
   console.log("팀원: 할 일 만들기와 완료 제한");
   await ed.goto(ed.url().split("#")[0] + "#tasks"); await ed.waitForTimeout(300);
@@ -670,7 +696,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   console.log("0.7.4 첫 실행 인트로 (새 PM)");
   {
     const p2 = await open("PM2", { agentOn: false });
-    await p2.waitForSelector(".gate"); await p2.click("text=이메일로 로그인");
+    await introLine(p2, "어떻게 시작할까요?"); await p2.click('.intro-chips button:text-is("새 프로젝트 만들기")'); await p2.waitForSelector("#g-email");
     await p2.fill("#g-email", "pm2@odd.test"); await p2.fill("#g-pw", "secret123"); await p2.click("text=PM 계정 만들기");
     await p2.waitForSelector(".intro-capsule", { timeout: 8000 });
     const lineIs = (t) => p2.waitForFunction((t) => document.querySelector(".intro-line").textContent === t && !document.querySelector(".intro-controls").hidden, t, { timeout: 8000 });
@@ -705,7 +731,10 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   }
 
   console.log("0.7.0 새 프로젝트를 만들 때 AX 분야 고르기");
-  await pm.evaluate(() => window.oddhrApp.showCreateProject()); await pm.waitForSelector("#g-pname");
+  await pm.evaluate(() => window.oddhrApp.showCreateProject());
+  await introLine(pm, "어떤 프로젝트를 생성할까요?");
+  ok(await pm.isVisible(".intro-cancel"), "프로젝트를 새로 만들 때도 인트로 질문으로 시작하고, 닫고 돌아갈 수 있다");
+  await pm.click(".intro-skip"); await pm.waitForSelector("#g-pname");
   await pm.click('.gate-chips button:text-is("대학 팀플")');
   await pm.fill("#g-pname", "미디어론 발표"); await pm.fill("#g-me", "김팀장");
   await shot(pm, "33a-new-project-form");
@@ -720,6 +749,14 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await pm.evaluate(async (id) => { await window.oddhrApp.reload(); window.oddhrApp.setCurrentProject(id); }, P7);
   await adminQ(`select set_config('oddhr.now', '', false)`);
   }
+
+  console.log("설정: 인트로 다시 보기");
+  await go(pm, "settings");
+  await pm.click('#main button:text-is("인트로 다시 보기")');
+  await pm.waitForFunction(() => document.querySelector(".intro-line") && document.querySelector(".intro-line").textContent.includes("반가워요"), null, { timeout: 8000 });
+  ok(true, "설정에서 인트로를 다시 본다");
+  await pm.click(".intro-cancel"); await pm.waitForTimeout(300);
+  ok(!(await pm.$(".intro-capsule")) && (await pm.textContent("#main")).length > 50, "닫으면 보던 화면으로 돌아온다");
 
   console.log("프로젝트 끝내기 (작업 과정 zip 저장)");
   await pm.goto(pm.url().split("#")[0] + "#settings"); await pm.waitForTimeout(400);
@@ -786,7 +823,8 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   const left = (await asAdmin(`select (select count(*) from projects)+(select count(*) from members)+(select count(*) from docs where project_id is not null)+(select count(*) from project_codes) n`))[0].n;
   ok(Number(left) === 0, "프로젝트, 팀원, 기록, 입장 코드가 서버에서 지워진다");
   ok(![...global.__files().keys()].some((k) => k.startsWith(delPid + "/")), "드라이브 파일도 지워진다");
-  ok((await pm.textContent(".gate")).includes("프로젝트 만들기") && !(await pm.textContent(".gate")).includes("다시 열기"), "삭제한 프로젝트는 다시 열기에도 없다");
+  await introLine(pm, "어떤 프로젝트를 생성할까요?");
+  ok(!(await pm.textContent(".gate")).includes("다시 열기"), "삭제한 프로젝트는 다시 열기에도 없고, 새 프로젝트 질문으로 시작한다");
   await fresh(ed);
   ok(await ed.isVisible(".gate"), "팀원 화면에서도 사라진다");
 

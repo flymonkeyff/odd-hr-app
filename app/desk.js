@@ -2664,6 +2664,7 @@
       h("form", { class: "form", onsubmit: (e) => { e.preventDefault(); const c = joinCode.value.trim(); if (!c) return; appAct("settings", async () => { await APP.joinProject({ code: c, name: cur.name || "팀원", role: cur.role || "기획" }); joinCode.value = ""; }, "새 프로젝트에 들어왔습니다. 팀원 탭에서 내 역할을 확인하세요."); } },
         h("label", { class: "field" }, "다른 프로젝트 코드 넣기", joinCode),
         h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit", text: "들어가기" }))),
+      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "인트로 다시 보기", onclick: () => APP.replayIntro() })),
       !APP.isAnon ? h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "새 프로젝트 만들기", onclick: () => APP.showCreateProject() }), h("span", { class: "msg", style: "color:var(--muted)", text: "만들면 입장 코드가 바로 나옵니다. 코드는 팀원 탭에서도 봅니다." })) : null);
 
     const agentBox = APP.agentAvailable && APP.isPMAny() ? agentSettings() : null;
