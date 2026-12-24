@@ -13,6 +13,10 @@
 - 서버의 반복 규칙(run_due_rules)은 "넘김"을 끝난 일로 모른다. 다음에 서버를 고칠 때 `not in ('완료','취소')`에 '넘김'을 더한다.
 - 사용자 결정: 에이전트 기능을 더 넣지 않는다. ODD AI 버튼은 숨김(시험만 localStorage `oddax.oddai`=1로 켬), 메뉴 이름은 '달력'이 아니라 '캘린더', 새 프로젝트는 아무 파트도 고르지 않은 채 시작.
 
+## 0.8.1 카톡 기능 제거 (2026-12-24)
+- 사용자 결정으로 카카오톡 점검을 모두 뺐다 (agent/, 설정, 에이전트 화면, 설치 파일, CI). 다시 넣지 않는다. 서버에 남은 예전 제안(출처 "카카오톡")은 그대로 처리할 수 있고, flags 기록은 화면에 띄우지 않는다.
+- 무료 Supabase는 7일 동안 쓰지 않으면 멈춘다. 전에는 카톡 점검이 3분마다 접속해 깨워 두었지만 이제는 아니다.
+
 ## 0.7.0 진행 상황 (2026-12-01)
 - 브랜치 `feat/0.7.0-ax-platform`에 서버(`server/update-0.7.0.sql`)·화면(`tools/ui-ax.js` 등)·시험·문서(`docs/0.7.0-설계-검수.md`, `docs/0.7.0-대화-DB-대조표.md`)까지 구현하고 시험 통과. **운영 Supabase 적용, main 병합, 배포는 아직** (사용자 확인 필요).
 - ODD AI·팀 도구 화면 코드는 `tools/ui-ax.js`(앱 전용, build_ui.py가 desk.js에 넣음).
@@ -43,14 +47,13 @@
 - 화면 원본: `tools/desk-source.html` + `tools/build_ui.py`(덧붙이는 JS/CSS) → `python3 tools/build_ui.py`가 `app/index.html`, `app/desk.js`를 만든다. **생성 파일(app/index.html, app/desk.js, web/)은 직접 고치지 않는다.**
 - `app/shim.js`: 화면↔Supabase 어댑터 (S.db.collection(...).doc().set/update/add, 프로젝트·멤버·드라이브·내보내기·삭제).
 - `main.js`/`preload.js`: 창, 트레이, 자동 확대(창 크기 기준), 저장 창, 자동 업데이트(`updater.js`, SHA-256 검증).
-- `agent/`: PM PC의 카톡 점검 에이전트(Python).
 - 서버: `server/setup.sql`(전체), `server/update-0.6.0.sql`(마지막으로 운영 서버에 실행한 업데이트), `server/update-0.7.0.sql`(아직 운영 미적용).
 - Supabase 프로젝트 ref: `hpckcoylspoxjgnmsyzl`. 운영 서버에는 0.6.0까지 적용됨(2026-11-30).
 
 ## 빌드·시험
 - `npm install` 후
 - `npm run ui` (화면 빌드), `npm run web` (웹 앱 빌드)
-- `npm run test:server` (서버 권한 시험, pglite, 175개), `npm run test:e2e` (Playwright 앱 흐름, 175개. 먼저 `npm run vendor`, CI처럼 AGENT_DIR 필요), `npm run test:updater`
+- `npm run test:server` (서버 권한 시험, pglite, 175개), `npm run test:e2e` (Playwright 앱 흐름, 175개. 먼저 `npm run vendor`), `npm run test:updater`
 - 기능을 바꾸면 시험을 함께 추가하고 둘 다 통과시킨 뒤 커밋한다. 시험용 서버(test/fake-supabase.js)에는 실시간 전달이 없어 새로 열어 확인한다.
 
 ## 배포

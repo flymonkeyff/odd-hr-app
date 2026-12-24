@@ -1,7 +1,6 @@
 /* ODD AX 앱 연결부
  *  - 팀 서버(Supabase) 연결, 첫 실행 코드 입력, PM 로그인과 프로젝트 만들기
  *  - 화면(desk.js)이 쓰는 저장소 인터페이스를 서버 위에 구현 (claude.use("db") 형태 유지)
- *  - PC 카톡 에이전트 연결 (Windows PM)
  *  - 화면 설정 (라이트/다크, 키 컬러)
  */
 (() => {
@@ -51,7 +50,6 @@
     onChange(fn) { App.listeners.add(fn); return () => App.listeners.delete(fn); },
     emit() { App.listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); },
     platform: cfg.platform || "", version: cfg.version || "", serverUrl: cfg.url || "",
-    agentAvailable: !!cfg.agentAvailable,
     webUrl: cfg.webUrl || "",
     openAtLogin: !!cfg.openAtLogin,
     setLoginItem: native.setLoginItem ? (on) => native.setLoginItem(on) : null
@@ -591,21 +589,11 @@
   const user = {
     async id() { return App.uid; },
     async me() { return { id: App.uid, name: (App.myMember(App.currentProject) || {}).name || "" }; },
-    async isOwner() { return App.isPMAny() && App.agentAvailable; },   // PC 에이전트를 쓰는 PM
+    async isOwner() { return App.isPMAny(); },
     async canEdit() { return App.isPMAny(); },
     async can() { return true; },
     async profiles(ids) { const o = {}; ids.forEach((i) => { const m = App.members.find((x) => x.user_id === i); o[i] = { name: m ? m.name : "" }; }); return o; }
   };
-  const mcp = App.agentAvailable ? {
-    async callTool(server, tool, args) {
-      const map = { odd_hr_status: ["status"], odd_hr_pending: ["pending", String((args && args.limit) || 200)], odd_hr_mark_synced: ["mark-synced", ...((args && args.ids) || [])], odd_hr_scan_now: ["scan", "앱"] };
-      const cmd = map[tool]; if (!cmd) throw { code: "tool_error", message: "모르는 명령" };
-      const out = await native.agent(cmd);
-      if (!out || !out.ok) throw { code: "tool_error", message: (out && out.error) || "에이전트 오류" };
-      return { payload: out.result };
-    }
-  } : null;
-  App.agent = async (cmd) => { if (!App.agentAvailable) throw { code: "local", message: "이 PC에는 카톡 에이전트가 없습니다 (Windows PM 전용)." }; const out = await native.agent(cmd); if (!out || !out.ok) throw { code: "local", message: (out && out.error) || "에이전트 오류" }; return out.result; };
 
   let resolveReady;
   App.ready = new Promise((r) => { resolveReady = r; });
@@ -615,7 +603,6 @@
       await App.ready;
       if (name === "db") return db;
       if (name === "user") return user;
-      if (name === "mcp") return mcp;
       return null;
     }
   };

@@ -2,7 +2,7 @@
 //   node tools/verify_release.js <받은 빌드 파일 폴더> <결과 폴더>
 // 하는 일
 //   1. 압축 파일이 깨지지 않았는지 (zip 전체 CRC 검사, 설치형 exe는 7z로 검사)
-//   2. 압축을 풀어 앱 안에 화면 파일, 서버 설정, (Windows) 카톡 에이전트가 들어 있는지
+//   2. 압축을 풀어 앱 안에 화면 파일, 서버 설정이 들어 있는지
 //   3. 앱 안의 화면 파일이 이 커밋의 app/ 파일과 바이트까지 같은지 (빌드 도중 바뀌지 않았는지)
 //   4. 들어 있는 서버 키가 공개(anon) 키인지 (관리자 키가 새지 않았는지)
 //   5. Mac 앱의 실행 파일이 맞는 칩(arm64, x86_64)용인지
@@ -46,8 +46,6 @@ for (const z of find(IN, new RegExp(`^ODD-HR-${V.replace(/\./g, "\\.")}-win\\.zi
   const d = path.join(tmp, "win"); execFileSync("unzip", ["-q", "-o", z, "-d", d]);
   const exe = find(d, /^ODD AX\.exe$/)[0];
   log(!!exe && fs.readFileSync(exe).subarray(0, 2).toString() === "MZ", "ODD AX.exe가 Windows 실행 파일");
-  const ag = find(d, /^odd-hr-agent\.exe$/)[0];
-  log(!!ag && fs.statSync(ag).size > 1e6, "카톡 에이전트(odd-hr-agent.exe) 들어 있음");
   const a = find(d, /^app\.asar$/)[0]; if (a) checkAsar(a, "Windows 앱"); else log(false, "app.asar 없음");
   add(z, "win", "Windows 압축본 (설치 없이 실행)", false);
 }
@@ -68,9 +66,6 @@ for (const [chip, arch, label] of [["apple-silicon", "arm64", "Mac Apple 실리�
     const kind = fs.existsSync(bin) ? execFileSync("file", ["-b", bin]).toString() : "";
     log(kind.includes("Mach-O") && kind.includes(arch), `실행 파일이 ${arch}용 (${kind.trim().slice(0, 60)})`);
     log(fs.existsSync(path.join(d, "ODD AX.app", "Contents", "_CodeSignature", "CodeResources")), "서명 정보 들어 있음 (Mac 빌드에서 codesign --verify 통과)");
-    const ag = path.join(d, "ODD AX.app", "Contents", "Resources", "agent", "odd-hr-agent");
-    const agKind = fs.existsSync(ag) ? execFileSync("file", ["-b", ag]).toString() : "";
-    log(agKind.includes("Mach-O") && agKind.includes(arch), `카톡 에이전트가 들어 있고 ${arch}용`);
     const a = path.join(d, "ODD AX.app", "Contents", "Resources", "app.asar");
     if (fs.existsSync(a)) checkAsar(a, `Mac ${chip}`); else log(false, "app.asar 없음");
     add(z, "mac", `${label} · 자동 업데이트용 zip`, false);
@@ -93,7 +88,7 @@ fs.writeFileSync(path.join(OUT, "SHA256SUMS.txt"), rows.map((r) => `${r.sha256} 
 fs.writeFileSync(path.join(OUT, "downloads.json"), JSON.stringify({
   version: V, built: new Date().toISOString(), commit: process.env.GITHUB_SHA || "",
   sumsUrl: `https://github.com/${REPO}/releases/download/v${V}/SHA256SUMS.txt`,
-  checks: ["압축 전체 CRC 검사 (깨진 파일 없음)", "앱 안 화면 파일이 소스 코드와 바이트까지 일치", "공개 키만 들어 있음 (관리자 키 없음)", "Mac 칩별 실행 파일과 카톡 에이전트, 서명과 디스크 이미지 확인", "자동 업데이트가 같은 지문 목록으로 다시 확인", "서버 권한 시험과 앱 전체 흐름 시험 통과"],
+  checks: ["압축 전체 CRC 검사 (깨진 파일 없음)", "앱 안 화면 파일이 소스 코드와 바이트까지 일치", "공개 키만 들어 있음 (관리자 키 없음)", "Mac 칩별 실행 파일, 서명과 디스크 이미지 확인", "자동 업데이트가 같은 지문 목록으로 다시 확인", "서버 권한 시험과 앱 전체 흐름 시험 통과"],
   files: rows.map(({ path: _, ...r }) => r)
 }, null, 2));
 rows.forEach((r) => fs.copyFileSync(r.path, path.join(OUT, r.name)));

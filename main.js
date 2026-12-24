@@ -1,7 +1,6 @@
 // ODD AX 데스크톱 앱 (Electron 메인 프로세스)
 // - 창, 트레이, 로그인할 때 자동 시작
 // - 팀 서버 설정 (설치 파일에 들어 있는 app-config.json, 없으면 첫 화면에서 입력)
-// - 카톡 에이전트 실행 (Windows, Mac에 들어 있음, 화면이 부를 때만 돎)
 // - 자동 업데이트: 켤 때 새 버전을 먼저 받아 지문을 확인하고 설치한 뒤 다시 켠다 (updater.js)
 // - Windows: 설치하지 않고 압축본으로 켜면 '제대로 설치'를 권한다 (설치된 앱, 시작 메뉴에 등록)
 // - Mac: 응용 프로그램 폴더 밖에서 켜면 옮기기를 권한다
@@ -10,7 +9,6 @@ const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, nativeTheme
 const updater = require("./updater");
 const path = require("path");
 const fs = require("fs");
-const { execFile } = require("child_process");
 
 const IS_WIN = process.platform === "win32";
 const IS_MAC = process.platform === "darwin";
@@ -50,34 +48,8 @@ function applyZoom() {
   if (Math.abs(win.webContents.getZoomFactor() - z) > 0.001) win.webContents.setZoomFactor(z);
 }
 
-// ---------------------------------------------------------------- 카톡 에이전트
-function agentCommand() {
-  if (process.env.ODDHR_AGENT_CMD) {                       // 개발용: "python -m kakaotalk_mcp.oddhr_agent"
-    const parts = process.env.ODDHR_AGENT_CMD.split(" ");
-    return { file: parts[0], pre: parts.slice(1) };
-  }
-  if (!IS_WIN && !IS_MAC) return null;
-  const exe = path.join(process.resourcesPath || "", "agent", IS_WIN ? "odd-hr-agent.exe" : "odd-hr-agent");
-  return fs.existsSync(exe) ? { file: exe, pre: [] } : null;
-}
-const AGENT = agentCommand();
-const ALLOWED = new Set(["status", "pending", "mark-synced", "scan", "config-get", "config-set"]);
-let agentQueue = Promise.resolve();
-function runAgent(args) {
-  // 한 번에 하나씩 (카톡 창과 클립보드를 동시에 쓰지 않게)
-  const job = () => new Promise((resolve) => {
-    if (!AGENT) return resolve({ ok: false, error: "이 컴퓨터에는 카톡 에이전트가 없습니다 (Windows, Mac 앱에 들어 있음)." });
-    if (!Array.isArray(args) || !ALLOWED.has(args[0]) || args.some((a) => typeof a !== "string" || a.length > 20000)) return resolve({ ok: false, error: "허용하지 않는 명령입니다." });
-    execFile(AGENT.file, [...AGENT.pre, "--json", ...args], { windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024, encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" } }, (err, stdout, stderr) => {
-      const line = String(stdout || "").trim().split(/\r?\n/).pop() || "";
-      try { return resolve(JSON.parse(line)); } catch (e) {}
-      resolve({ ok: false, error: (err && err.killed) ? "카톡 점검이 2분 넘게 걸려 멈췄습니다." : String(stderr || (err && err.message) || "에이전트 응답을 읽지 못했습니다.").slice(-400) });
-    });
-  });
-  const p = agentQueue.then(job, job);
-  agentQueue = p.catch(() => {});
-  return p;
-}
+// 창을 닫아도 트레이(Mac은 메뉴 막대)에 남아 메시지와 내 차례 알림을 받는다
+const KEEP_IN_TRAY = IS_WIN || IS_MAC;
 
 // ---------------------------------------------------------------- 창
 function createWindow() {
@@ -93,7 +65,7 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
-      backgroundThrottling: false,         // 창을 내려 둬도 3분 점검이 돈다
+      backgroundThrottling: false,         // 창을 내려 둬도 알림을 받는다
       spellcheck: false
     }
   });
@@ -106,10 +78,9 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file://")) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
   win.on("close", (e) => {
-    // 카톡 에이전트가 있는 PC는 닫기를 눌러도 트레이에 남아 점검을 계속한다
-    if (!quitting && (AGENT || IS_MAC)) {
+    if (!quitting && KEEP_IN_TRAY) {
       e.preventDefault(); win.hide();
-      if (AGENT && !app.__toldTray && Notification.isSupported()) { app.__toldTray = true; new Notification({ title: "ODD AX", body: "창을 닫아도 트레이에서 카톡 점검을 계속합니다. 완전히 끄려면 트레이 아이콘에서 '종료'를 누르세요." }).show(); }
+      if (IS_WIN && !app.__toldTray && Notification.isSupported()) { app.__toldTray = true; new Notification({ title: "ODD AX", body: "창을 닫아도 트레이에서 알림을 받습니다. 완전히 끄려면 트레이 아이콘에서 '종료'를 누르세요." }).show(); }
     }
   });
 }
@@ -120,7 +91,6 @@ function createTray() {
   tray = new Tray(img.isEmpty() ? nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }) : img);
   tray.setToolTip("ODD AX");
   const items = [{ label: "ODD AX 열기", click: showWindow }];
-  if (AGENT) items.push({ label: "지금 카톡 점검", click: () => { showWindow(); win.webContents.send("oddhr:check-now"); } });
   items.push({ type: "separator" }, { label: "종료", click: () => { quitting = true; app.quit(); } });
   tray.setContextMenu(Menu.buildFromTemplate(items));
   tray.on("click", showWindow);
@@ -129,7 +99,7 @@ function createTray() {
 // ---------------------------------------------------------------- 화면과 주고받기
 ipcMain.on("oddhr:config", (e) => {
   const s = serverConfig();
-  e.returnValue = { ...s, platform: process.platform, version: app.getVersion(), agentAvailable: !!AGENT, openAtLogin: app.getLoginItemSettings().openAtLogin };
+  e.returnValue = { ...s, platform: process.platform, version: app.getVersion(), openAtLogin: app.getLoginItemSettings().openAtLogin };
 });
 ipcMain.on("oddhr:save-config", (e, c) => {
   try {
@@ -140,7 +110,6 @@ ipcMain.on("oddhr:save-config", (e, c) => {
     e.returnValue = true;
   } catch (err) { e.returnValue = false; }
 });
-ipcMain.handle("oddhr:agent", (e, args) => runAgent(args));
 ipcMain.handle("oddhr:set-login", (e, on) => { app.setLoginItemSettings({ openAtLogin: !!on, args: ["--hidden"] }); return app.getLoginItemSettings().openAtLogin; });
 // 구글 로그인(Gmail 연결): 앱 안의 작은 창에서 구글 화면을 열고, 돌아오는 주소(코드)만 화면에 돌려준다.
 // 창에는 preload가 없고, 구글·Supabase 주소 밖으로는 못 나간다.
@@ -161,7 +130,6 @@ ipcMain.handle("oddhr:oauth", (e, { url, back }) => new Promise((resolve) => {
   w.on("closed", () => finish({ ok: false, error: "로그인 창을 닫았습니다." }));
   w.loadURL(url);
 }));
-// Mac 카톡 내보내기 폴더 열기 (홈 폴더 안만)
 // 작업 과정 zip 저장: 저장 위치는 사람이 고른다 (화면은 파일 시스템을 직접 못 쓴다)
 const savedPaths = new Set();
 ipcMain.handle("oddhr:save-file", async (e, { name, bytes } = {}) => {
@@ -177,12 +145,6 @@ ipcMain.handle("oddhr:save-file", async (e, { name, bytes } = {}) => {
   } catch (err) { return { ok: false, error: String(err.message || err) }; }
 });
 ipcMain.handle("oddhr:show-item", async (e, p) => { if (savedPaths.has(p)) shell.showItemInFolder(p); return savedPaths.has(p); });
-ipcMain.handle("oddhr:open-folder", async (e, dir) => {
-  const p = path.resolve(String(dir || "").replace(/^~(?=\/|$)/, app.getPath("home")));
-  if (!p.startsWith(app.getPath("home"))) return false;
-  fs.mkdirSync(p, { recursive: true });
-  return (await shell.openPath(p)) === "";
-});
 ipcMain.handle("oddhr:scale", (e, v) => {
   if (v !== undefined && SCALES.includes(String(v))) {
     uiScale = String(v);
@@ -293,10 +255,10 @@ app.whenReady().then(async () => {
   createWindow();
   closeSplash();
   createTray();
-  // 카톡 에이전트가 있는 PC는 처음 한 번 로그인할 때 자동 시작을 켠다 (설정에서 끌 수 있음)
-  const flag = path.join(app.getPath("userData"), "login-item-set");
-  if (AGENT && IS_WIN && !fs.existsSync(flag)) { app.setLoginItemSettings({ openAtLogin: true, args: ["--hidden"] }); try { fs.writeFileSync(flag, "1"); } catch (e) {} }
+  // 0.8.1: 예전 버전이 카톡 점검을 하려고 켜 둔 '컴퓨터를 켤 때 자동 시작'을 한 번만 끈다 (설정 → 알림에서 다시 켤 수 있음)
+  const was = path.join(app.getPath("userData"), "login-item-set");
+  if (IS_WIN && fs.existsSync(was)) { app.setLoginItemSettings({ openAtLogin: false, args: ["--hidden"] }); try { fs.unlinkSync(was); } catch (e) {} }
   app.on("activate", showWindow);
 });
 app.on("before-quit", () => { quitting = true; });
-app.on("window-all-closed", () => { if (!IS_MAC && !AGENT) app.quit(); });
+app.on("window-all-closed", () => { if (!KEEP_IN_TRAY) app.quit(); });

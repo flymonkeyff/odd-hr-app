@@ -1,6 +1,5 @@
 node_modules/
 dist/
-agent-dist/
 app/vendor/
 *.log
 __pycache__/

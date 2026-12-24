@@ -1,13 +1,11 @@
-// 앱 전체 흐름 시험: 화면(app/) + 연결부(shim.js) + 서버 권한(setup.sql, PGlite) + 카톡 에이전트(실제 코드, 가짜 카톡)
-// 실행: NODE_PATH=<pglite와 playwright가 있는 node_modules> AGENT_DIR=<가짜 kakao가 든 폴더> node test/e2e.js
+// 앱 전체 흐름 시험: 화면(app/) + 연결부(shim.js) + 서버 권한(setup.sql, PGlite)
+// 실행: NODE_PATH=<pglite와 playwright가 있는 node_modules> node test/e2e.js
 const { chromium } = require("playwright");
 const { PGlite } = require("@electric-sql/pglite");
 const fs = require("fs"), path = require("path"), os = require("os");
 const { execFile } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
 const OUT = process.env.OUT_DIR || path.join(os.tmpdir(), "oddhr-e2e"); fs.mkdirSync(OUT, { recursive: true });
-const AGENT_DIR = process.env.AGENT_DIR;
-const AGENT_HOME = path.join(OUT, "agent-home"); fs.rmSync(AGENT_HOME, { recursive: true, force: true });
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; console.log("  X", m); } };
 
@@ -33,7 +31,6 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   // 관리자 질의도 화면 요청과 같은 줄에 세운다 (PGlite의 역할 상태는 연결 하나에 하나)
   const adminQ = (text, params) => { const job = async () => { await db.exec("reset role"); return db.query(text, params); }; const p = lock.then(job, job); lock = p.catch(() => {}); return p; };
   const asAdmin = async (text) => (await adminQ(text)).rows;
-  const agent = (args) => new Promise((res) => execFile("python3", ["-m", "kakaotalk_mcp.oddhr_agent", "--json", ...args], { cwd: AGENT_DIR, env: { ...process.env, ODD_HR_HOME: AGENT_HOME } }, (e, out, err) => { try { res(JSON.parse(String(out).trim().split("\n").pop())); } catch (x) { res({ ok: false, error: String(err || e) }); } }));
 
   const files = new Map();
   global.__files = () => files;
@@ -48,17 +45,16 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   };
   const browser = await chromium.launch();
   const errs = [];
-  async function open(name, { agentOn, oddai = true }) {
+  async function open(name, { win = false, oddai = true } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: "Asia/Seoul", bypassCSP: true });   // 시험 도구가 페이지 안에서 확인 코드를 돌리려면 필요 (앱 자체의 CSP는 그대로)
     await ctx.exposeFunction("__sql", sql);
-    await ctx.exposeFunction("__agent", agent);
     await ctx.exposeFunction("__store", store);
-    await ctx.addInitScript(({ agentOn }) => {
+    await ctx.addInitScript(({ win }) => {
       window.oddhr = {
-        config: () => ({ url: "https://test.supabase.co", anonKey: "x".repeat(60), platform: agentOn ? "win32" : "darwin", version: "0.1.0-test", agentAvailable: agentOn, openAtLogin: false }),
-        saveConfig: () => true, agent: (a) => window.__agent(a), setTheme() {}, setLoginItem: async (on) => on, notify: async () => {}, onCheckNow() {}
+        config: () => ({ url: "https://test.supabase.co", anonKey: "x".repeat(60), platform: win ? "win32" : "darwin", version: "0.1.0-test", openAtLogin: false }),
+        saveConfig: () => true, setTheme() {}, setLoginItem: async (on) => on, notify: async () => {}
       };
-    }, { agentOn });
+    }, { win });
     await ctx.addInitScript({ path: path.join(__dirname, "fake-supabase.js") });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errs.push(`[${name}] ${e.message}`));
@@ -72,7 +68,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   const shot = (p, n) => p.screenshot({ path: path.join(OUT, n + ".png") });
 
   console.log("PM: 첫 실행 → 계정 만들기 → 프로젝트 만들기");
-  const pm = await open("PM", { agentOn: true });
+  const pm = await open("PM", { win: true });
   const introLine = (p, t) => p.waitForFunction((t) => { const l = document.querySelector(".intro-line"), c = document.querySelector(".intro-controls"); return l && l.textContent === t && c && !c.hidden; }, t, { timeout: 8000 });
   await pm.waitForSelector(".intro-capsule", { timeout: 8000 });
   await pm.waitForFunction(() => document.querySelector(".intro-line").textContent.includes("반가워요"), null, { timeout: 5000 });
@@ -106,7 +102,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   ok((await pm.textContent("#main")).includes("판단 요청"), "예전 홈은 '오늘 요약'에 그대로 있다");
 
   console.log("팀원: 코드로 들어오기");
-  const ed = await open("팀원", { agentOn: false });
+  const ed = await open("팀원");
   await ed.waitForSelector(".intro-capsule", { timeout: 8000 }); await ed.click(".intro-skip");   // 예전 입력 화면으로 (건너뛰기)
   await ed.waitForSelector("#g-code");
   await ed.fill("#g-code", code.toLowerCase().replace(/-/g, ""));
@@ -115,7 +111,6 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await ed.click('button:text-is("들어가기")');
   await ed.waitForSelector(".gate", { state: "detached" });
   await ed.waitForTimeout(300);
-  ok(!(await ed.$('a[href="#agents"] .badge')) || true, "팀원 화면이 열린다");
   await ed.goto(ed.url().split("#")[0] + "#members"); await ed.waitForTimeout(400);
   ok((await ed.textContent("#main")).includes("홍길동"), "팀원 탭에 내 카드가 보인다");
   ok(!(await ed.$(".codebox")), "팀원 화면에는 입장 코드 관리가 없다");
@@ -128,7 +123,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("팀원: 인트로에서 코드로 참여");
   {
-    const t3 = await open("팀원3", { agentOn: false });
+    const t3 = await open("팀원3");
     await introLine(t3, "어떻게 시작할까요?");
     await t3.click('.intro-chips button:text-is("코드로 참여")');
     await introLine(t3, "PM에게 받은 프로젝트 코드를 적어 주세요.");
@@ -170,32 +165,25 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
   await pm.click('button[role=radio]:has-text("다크")'); await pm.click('.swatch[aria-label="인디고"]'); await pm.waitForTimeout(200);
   const theme = await pm.evaluate(() => [document.documentElement.getAttribute("data-theme"), getComputedStyle(document.documentElement).getPropertyValue("--blue").trim(), getComputedStyle(document.body).backgroundColor]);
   ok(theme[0] === "dark" && theme[1].toUpperCase() === "#5856D6" && theme[2] === "rgb(28, 28, 30)", `다크 모드와 키 컬러가 바로 바뀐다 (${theme.join(", ")})`);
-  await pm.waitForSelector("#rooms", { timeout: 5000 });
-  await pm.fill("#rooms", "테스트방"); await pm.fill("#members", "홍길동=편집");
-  await pm.click('section:has(#rooms) button[type=submit]'); await pm.waitForTimeout(800);
-  await pm.waitForSelector("#rp-0", { timeout: 5000 });
-  await pm.click('section:has(#rooms) button[type=submit]'); await pm.waitForTimeout(800);
-  const cfg = JSON.parse(fs.readFileSync(path.join(AGENT_HOME, "config.json"), "utf8"));
-  ok(cfg.rooms[0] === "테스트방" && cfg.room_projects["테스트방"] === "양천경찰서 영상" && cfg.members["홍길동"] === "편집", "설정에서 대화방·프로젝트·팀원 역할을 에이전트에 저장한다");
+  const setT = await pm.textContent("#main");
+  ok(!/카톡|카카오/.test(setT) && setT.includes("컴퓨터를 켤 때"), "설정에 카톡 항목이 없고, 컴퓨터를 켤 때 자동 실행은 알림에 있다");
   await shot(pm, "05-settings-dark");
-
-  console.log("PM: 지금 카톡 점검하기 → 서버에 제안");
   await pm.goto(pm.url().split("#")[0] + "#agents"); await pm.waitForTimeout(300);
-  await pm.click('button:has-text("지금 카톡 점검하기")');
-  await pm.waitForFunction(() => /가져왔습니다|새 제안이 없습니다|못했/.test(document.querySelector("#main").textContent), null, { timeout: 30000 });
-  const props = await asAdmin(`select data from docs where collection='tasks' and data->>'상태'='제안'`);
-  const flags = await asAdmin(`select data from docs where collection='flags'`);
-  ok(props.length >= 2, `카톡 제안 ${props.length}건이 서버에 올라간다`);
-  ok(props.every((r) => r.data["작성"] === "ODD AX 작성"), "제안에 ODD AX 작성 표시");
-  ok(flags.length === 1 && !JSON.stringify(flags[0].data).includes("집안일"), "민감한 메시지는 원문 없이 확인 필요로만 올라간다");
-  await shot(pm, "06-agents");
+  ok(!/카톡|카카오|에이전트/.test(await pm.textContent("body")), "예전 에이전트 주소로 들어와도 카톡 화면이 없다");
+
+  console.log("예전 버전이 카톡에서 가져온 기록 (서버에 남아 있음)");
+  const oldPid = (await asAdmin(`select id from projects where name='양천경찰서 영상'`))[0].id, pmId = await pm.evaluate(() => window.oddhrApp.uid);
+  const old = (id, coll, data) => adminQ(`insert into docs (id,project_id,collection,owner,data) values ($1,$2,$3,$4,$5::jsonb)`, [id, oldPid, coll, pmId, JSON.stringify(data)]);
+  await old("kakao-aaaaaaaa01", "tasks", { "할 일": "편집본 v02 드라이브에 올리기", "상태": "제안", "담당 역할": "편집", "담당자": "편집 담당", "출처": "카카오톡", "작성": "ODD AX 작성", "근거 메시지": "[홍길동] 편집본 v02 내일 올릴게요" });
+  await old("kakao-aaaaaaaa02", "tasks", { "할 일": "경찰서 담당자님께 시사본 링크 보내기", "상태": "제안", "담당 역할": "PM", "출처": "카카오톡", "작성": "ODD AX 작성", "근거 메시지": "[PM] 시사본 링크 보내 주세요" });
+  await old("flag-aaaaaaaa01", "flags", { "대화방": "테스트방", "상태": "확인 전" });
 
   console.log("팀원: 새로 고친 뒤 보이는 것");
   await ed.reload(); await ed.waitForSelector(".gate", { state: "detached" }).catch(() => {}); await ed.waitForTimeout(500);
   const view = await ed.evaluate(() => ({ tasks: window.oddhrApp && [...document.querySelectorAll(".row .t")].length, flags: 0 }));
   const edSees = await sql({ sub: uid, is_anonymous: true }, `select collection, count(*)::int n from docs group by collection`, []);
-  ok(!edSees.rows.some((r) => r.collection === "flags"), "팀원에게는 PM 확인 필요가 오지 않는다");
-  ok(edSees.rows.some((r) => r.collection === "tasks" && r.n >= 3), "팀원도 카톡 제안을 본다");
+  ok(!edSees.rows.some((r) => r.collection === "flags"), "예전 PM 확인 필요 기록은 팀원에게 오지 않는다");
+  ok(edSees.rows.some((r) => r.collection === "tasks" && r.n >= 3), "예전에 가져온 제안은 팀원에게도 그대로 보인다");
   await ed.goto(ed.url().split("#")[0] + "#home"); await ed.waitForTimeout(400);
   await shot(ed, "07-home-member");
   await ed.goto(ed.url().split("#")[0] + "#todo"); await ed.waitForTimeout(400);
@@ -476,7 +464,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("아이폰 화면");
   const phoneCtx = await browser.newContext({ ...require("playwright").devices["iPhone 13"], timezoneId: "Asia/Seoul", bypassCSP: true });
-  await phoneCtx.exposeFunction("__sql", sql); await phoneCtx.exposeFunction("__agent", agent); await phoneCtx.exposeFunction("__store", store);
+  await phoneCtx.exposeFunction("__sql", sql); await phoneCtx.exposeFunction("__store", store);
   const sess = await ed.evaluate(() => ({ s: localStorage.getItem("fake-session"), u: localStorage.getItem("fake-users") }));
   await phoneCtx.addInitScript((x) => { window.ODDHR_WEB_CONFIG = { url: "https://test.supabase.co", anonKey: "x".repeat(60), platform: "web", version: "test" }; if (!localStorage.getItem("fake-session")) { localStorage.setItem("fake-session", x.s); } }, sess);
   await phoneCtx.addInitScript({ path: path.join(__dirname, "fake-supabase.js") });
@@ -697,7 +685,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("첫 실행 인트로 (새 PM)");
   {
-    const p2 = await open("PM2", { agentOn: false });
+    const p2 = await open("PM2");
     await introLine(p2, "어떻게 시작할까요?"); await p2.click('.intro-chips button:text-is("새 프로젝트 만들기")'); await p2.waitForSelector("#g-email");
     await p2.fill("#g-email", "pm2@odd.test"); await p2.fill("#g-pw", "secret123"); await p2.click("text=PM 계정 만들기");
     await p2.waitForSelector("#g-pname", { timeout: 8000 });
@@ -711,7 +699,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
 
   console.log("0.8.0 이어달리기: 새 프로젝트 → 내 차례 → 넘기기");
   {
-    const rp = await open("이어PM", { agentOn: false, oddai: false }), today = inDays(0);
+    const rp = await open("이어PM", { oddai: false }), today = inDays(0);
     await introLine(rp, "어떻게 시작할까요?"); await rp.click('.intro-chips button:text-is("새 프로젝트 만들기")'); await rp.waitForSelector("#g-email");
     await rp.fill("#g-email", "relay@odd.test"); await rp.fill("#g-pw", "secret123"); await rp.click("text=PM 계정 만들기");
     await rp.waitForSelector("#g-pname", { timeout: 8000 });
@@ -734,7 +722,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("  O", m); } else { fail++; 
     ok(s.length === 3 && s[0].data["할 일 목록"].map((x) => x.t).join() === "장비 빌리기,인터뷰 찍기" && s[0].data["넘길 것"].join() === "원본 영상" && s[2].data["마감"] === inDays(9), "파트마다 기한, 할 일, 넘길 것이 저장된다 (더하기를 안 누른 글자까지)");
     await rp.click('button:text-is("시작하기")'); await rp.waitForSelector(".gate", { state: "detached" }); await rp.waitForTimeout(300);
     ok(!(await rp.isVisible("#oddai-fab")), "ODD AI 둥근 버튼은 보이지 않는다");
-    const joinAs = async (name, role) => { const p = await open(name, { agentOn: false, oddai: false }); await p.waitForSelector(".intro-capsule", { timeout: 8000 }); await p.click(".intro-skip"); await p.waitForSelector("#g-code"); await p.fill("#g-code", rcode); await p.fill("#g-name", name); await p.selectOption("#g-role", role); await p.click('button:text-is("들어가기")'); await p.waitForSelector(".gate", { state: "detached" }); await p.waitForTimeout(400); return p; };
+    const joinAs = async (name, role) => { const p = await open(name, { oddai: false }); await p.waitForSelector(".intro-capsule", { timeout: 8000 }); await p.click(".intro-skip"); await p.waitForSelector("#g-code"); await p.fill("#g-code", rcode); await p.fill("#g-name", name); await p.selectOption("#g-role", role); await p.click('button:text-is("들어가기")'); await p.waitForSelector(".gate", { state: "detached" }); await p.waitForTimeout(400); return p; };
     const sh = await joinAs("김촬영", "촬영"), rd = await joinAs("이편집", "편집");
     const main = (p) => p.textContent("#main");
     ok((await main(sh)).includes("내 차례예요") && (await sh.isVisible("#fl-begin")), "첫 사람에게 '내 차례예요'가 크게 보인다");

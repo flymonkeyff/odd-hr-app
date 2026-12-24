@@ -1,8 +1,8 @@
 {
   "name": "odd-hr",
   "productName": "ODD AX",
-  "version": "0.8.0",
-  "description": "ODD AX: 팀 AX 앱 (아침상, 알림, 작업, 할 일, 메시지, 드라이브, 미팅·회의록, 목표, 팀원, 카톡 에이전트)",
+  "version": "0.8.1",
+  "description": "ODD AX: 팀 AX 앱 (아침상, 알림, 작업, 할 일, 메시지, 드라이브, 미팅·회의록, 목표, 팀원)",
   "author": "ODD",
   "license": "UNLICENSED",
   "private": true,
@@ -46,16 +46,6 @@
       "app-config.json",
       "package.json",
       "!app/**/*.map"
-    ],
-    "extraResources": [
-      {
-        "from": "agent-dist",
-        "to": "agent",
-        "filter": [
-          "odd-hr-agent.exe",
-          "odd-hr-agent"
-        ]
-      }
     ],
     "asar": true,
     "win": {
@@ -105,8 +95,7 @@
       "artifactName": "ODD-HR-${version}-mac.dmg",
       "minimumSystemVersion": "11.0",
       "extendInfo": {
-        "LSApplicationCategoryType": "public.app-category.productivity",
-        "NSAppleEventsUsageDescription": "카톡 점검(Mac)에서 카카오톡 창을 읽을 때 씁니다."
+        "LSApplicationCategoryType": "public.app-category.productivity"
       }
     },
     "dmg": {

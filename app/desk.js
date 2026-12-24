@@ -17,12 +17,12 @@
   const RISK_WORDS = ["보내", "발송", "제출", "전달", "미루", "연기", "취소", "변경", "축소", "삭제"];
   const VIEWS = [
     ["home", "내 차례"], ["calendar", "캘린더"], ["team", "우리 팀"], ["messages", "메시지"],
-    ["brief", "오늘 요약"], ["todo", "전체 업무"], ["tasks", "받은 제안"], ["drive", "자료"], ["forms", "양식"], ["meetings", "회의"], ["goals", "목표"], ["members", "팀원·코드"], ["agents", "카톡 에이전트"], ["settings", "설정"]
+    ["brief", "오늘 요약"], ["todo", "전체 업무"], ["tasks", "받은 제안"], ["drive", "자료"], ["forms", "양식"], ["meetings", "회의"], ["goals", "목표"], ["members", "팀원·코드"], ["settings", "설정"]
   ];
 
   // ---------- 상태 ----------
   const S = {
-    view: "home", mode: "pending", note: "", db: null, user: null, canWrite: null, sample: null, me: null, mcp: null, isOwner: false, isPM: false, confirmDel: null, editMeeting: null, quick: [], quickReady: false, flags: [], pc: { state: null, status: null }, weekly: null,
+    view: "home", mode: "pending", note: "", db: null, user: null, canWrite: null, sample: null, me: null, isOwner: false, isPM: false, confirmDel: null, editMeeting: null, quick: [], quickReady: false, weekly: null,
     data: { tasks: [], goals: [], meetings: [] },
     sel: { task: null, meeting: null }, flash: {},
     filter: { role: "전체", project: "전체", showDone: false, mine: null, toMe: false },
@@ -425,9 +425,9 @@
   function exampleData() {
     return {
       tasks: [
-        { url: "ex-t1", "할 일": "편집본 v02 드라이브에 올리기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(1), "근거 메시지": "[편집] [오후 3:10] 편집본 v02 내일 오전까지 드라이브에 올릴게요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "높음" },
-        { url: "ex-t2", "할 일": "경찰서 담당자에게 시사본 링크 보내기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "PM", "마감": shift(0), "근거 메시지": "[PM] [오후 3:00] 경찰서 담당자님께 시사본 링크 보내 주세요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방", "긴급도": "긴급" },
-        { url: "ex-t3", "할 일": "음악 저작권 확인하기", "상태": "제안", "프로젝트": "장기실종아동 공모전", "담당 역할": "미정", "마감": shift(6), "근거 메시지": "[편집] [오후 4:00] 음악 저작권 확인은 누가 하나요?", "확신도": "중간", "작성": "ODD AX 작성", "출처": "카카오톡", "대화방": "예시 팀방" },
+        { url: "ex-t1", "할 일": "편집본 v02 드라이브에 올리기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(1), "근거 메시지": "[편집] [오후 3:10] 편집본 v02 내일 오전까지 드라이브에 올릴게요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "회의록", "긴급도": "높음" },
+        { url: "ex-t2", "할 일": "경찰서 담당자에게 시사본 링크 보내기", "상태": "제안", "프로젝트": "양천경찰서 영상", "담당 역할": "PM", "마감": shift(0), "근거 메시지": "[PM] [오후 3:00] 경찰서 담당자님께 시사본 링크 보내 주세요", "확신도": "높음", "작성": "ODD AX 작성", "출처": "회의록", "긴급도": "긴급" },
+        { url: "ex-t3", "할 일": "음악 저작권 확인하기", "상태": "제안", "프로젝트": "장기실종아동 공모전", "담당 역할": "미정", "마감": shift(6), "근거 메시지": "[편집] [오후 4:00] 음악 저작권 확인은 누가 하나요?", "확신도": "중간", "작성": "ODD AX 작성", "출처": "회의록" },
         { url: "ex-t4", "할 일": "촬영 장소 섭외 확정", "상태": "막힘", "프로젝트": "장기실종아동 공모전", "담당 역할": "촬영", "담당자": "촬영 담당", "마감": shift(2), "작성": "사람 작성", "출처": "직접 입력" },
         { url: "ex-t5", "할 일": "엔딩 10초 줄이기", "상태": "진행", "프로젝트": "양천경찰서 영상", "담당 역할": "편집", "담당자": "편집 담당", "마감": shift(4), "작성": "ODD AX 작성", "출처": "회의록", "출처 미팅": "예시: 주간 제작 회의" },
         { url: "ex-t6", "할 일": "썸네일 시안 3종 검토 받기", "상태": "검토 요청", "프로젝트": "양천경찰서 영상", "담당 역할": "디자인", "담당자": "디자인 담당", "마감": shift(3), "작성": "사람 작성", "출처": "직접 입력" },
@@ -549,140 +549,10 @@
     }
   }
 
-  // ---------- 민감 메시지 표시 (PM만 읽는 칸) ----------
-  let flagUnsub = null;
-  function subscribeFlags() {
-    if (flagUnsub) { try { flagUnsub(); } catch (e) {} }
-    flagUnsub = S.db.collection("flags").onSnapshot((snap) => { S.flags = snap.docs.map((d) => ({ ...d.data(), url: d.id })); paint(); }, () => { S.flags = []; });
-  }
-
-  // ---------- PC 에이전트 (Claude 모델을 부르지 않는 도구 호출) ----------
-  const HOST = "host:odd-hr-kakaotalk";
-  const PC_ERR = {
-    server_not_connected: "이 PC에는 카톡 에이전트가 없습니다. 카톡 점검은 PM의 PC(Windows, Mac)에 설치한 ODD AX 앱에서 돕니다.",
-    approval_required: "Claude 앱에서 PC 에이전트 사용을 허용해야 합니다. 다시 누르면 허용 창이 뜹니다.",
-    consent_required: "Claude 앱에서 PC 에이전트 사용을 허용해야 합니다. 다시 누르면 허용 창이 뜹니다.",
-    cancelled: "허용 창이 닫혀 취소됐습니다.",
-    not_in_manifest: "이 화면에 PC 에이전트 연결이 선언되지 않았습니다.",
-    blocked_by_policy: "조직 정책으로 PC 연결이 막혀 있습니다.",
-    tool_error: "PC 에이전트가 오류를 냈습니다. 카카오톡이 켜져 있고 대화방 창이 열려 있는지 확인하세요."
-  };
-  const pcErr = (e) => PC_ERR[e && e.code] || `PC 에이전트를 부르지 못했습니다${e && e.code ? ` (${e.code})` : ""}.`;
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-  async function pcCall(tool, args) {
-    if (!S.mcp) throw { code: "server_not_connected" };
-    const r = await S.mcp.callTool(HOST, tool, args || {});
-    let p = r && (r.payload !== undefined ? r.payload : r.structuredContent);
-    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) {} }
-    if (p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length === 1 && "result" in p) p = p.result;
-    return p;
-  }
-
-  const TASK_FIELDS = ["할 일", "프로젝트", "담당 역할", "담당자", "마감", "긴급도", "출처", "대화방", "근거 메시지", "확신도", "중복 키", "판정", "생성"];
-  const FLAG_FIELDS = ["대화방", "날짜", "시각", "내용", "생성"];
-  const okId = (id, pre) => typeof id === "string" && new RegExp(`^${pre}-[0-9a-f]{8,40}$`).test(id);
-  function cleanFields(f, keys) {
-    const o = {};
-    keys.forEach((k) => { if (f && f[k] !== undefined && f[k] !== null) o[k] = String(f[k]).slice(0, k === "근거 메시지" ? 600 : 200); });
-    return o;
-  }
-  // 받은 제안은 데이터로만 다룬다: 아는 칸만 옮기고, 상태는 늘 '제안', 작성 표시는 늘 붙인다
-  async function importBatch(data, fromPc) {
-    if (!S.db) throw { code: "local", message: "저장소가 연결되지 않아 가져올 수 없습니다." };
-    if (S.canWrite === false) throw { code: "invalid_argument" };
-    const props = Array.isArray(data && data.proposals) ? data.proposals : [];
-    const flags = Array.isArray(data && data.flags) ? data.flags : [];
-    let added = 0, had = 0; const done = [];
-    for (const p of props.slice(0, 500)) {
-      if (!okId(p && p.id, "kakao")) continue;
-      const fields = cleanFields(p.fields, TASK_FIELDS);
-      if (!fields["할 일"]) continue;
-      if (fields["마감"] && !/^\d{4}-\d{2}-\d{2}$/.test(fields["마감"])) delete fields["마감"];
-      if (fields["담당 역할"] && !ROLES.includes(fields["담당 역할"])) fields["담당 역할"] = "미정";
-      if (fields["긴급도"] && !LEVELS.includes(fields["긴급도"])) delete fields["긴급도"];
-      const ref = S.db.collection("tasks").doc(p.id);
-      const snap = await ref.get();
-      if (snap.exists) had++;
-      else { await ref.set({ ...fields, "상태": "제안", "작성": "ODD AX 작성", "출처": "카카오톡", "가져옴": new Date().toISOString() }); added++; }
-      done.push(p.id);
-    }
-    let flagged = 0;
-    if (S.isOwner || (S.user && (await S.user.canEdit().catch(() => false)))) {
-      for (const f of flags.slice(0, 200)) {
-        if (!okId(f && f.id, "flag")) continue;
-        const ref = S.db.collection("flags").doc(f.id);
-        const snap = await ref.get();
-        if (!snap.exists) { await ref.set({ ...cleanFields(f.fields, FLAG_FIELDS), "상태": "확인 전" }); flagged++; }
-        done.push(f.id);
-      }
-    }
-    if (fromPc && done.length) await pcCall("odd_hr_mark_synced", { ids: done });
-    return { added, had, flagged };
-  }
-  const importText = (r) => r.added || r.flagged ? `새 제안 ${r.added}건${r.had ? `, 이미 있던 ${r.had}건 건너뜀` : ""}${r.flagged ? `, PM 확인 필요 ${r.flagged}건` : ""}을 가져왔습니다. 작업 화면에서 처리하세요.` : r.had ? `새 제안이 없습니다 (이미 있던 ${r.had}건).` : "가져올 새 제안이 없습니다.";
-
-  async function pcSync(scanFirst, quiet) {
-    if (S.pc.state === "busy") return;
-    S.pc.state = "busy"; if (!quiet) { S.flash.pc = { ok: true, text: scanFirst ? "카톡을 점검하는 중입니다. 1분쯤 걸릴 수 있습니다." : "PC 에이전트에서 가져오는 중입니다." }; paint(); }
-    try {
-      let scanNote = "";
-      if (scanFirst) {
-        const rep = await pcCall("odd_hr_scan_now");
-        const rooms = (rep && rep.rooms) || [];
-        const errs = rooms.filter((r) => r.error);
-        scanNote = rep && rep.error ? rep.error + " " : errs.length ? `${errs.map((r) => `${r.room}: ${r.error}`).join(" / ")} ` : `점검 완료 (읽은 메시지 ${rooms.reduce((a, r) => a + (r.read || 0), 0)}건, 판정 ${rep.engine || "규칙"}). `;
-      }
-      const data = await pcCall("odd_hr_pending", { limit: 200 });
-      const r = await importBatch(data, true);
-      try { S.pc.status = await pcCall("odd_hr_status"); } catch (e) {}
-      lsSet("oddhr.pc", "1");
-      S.pc.state = "ok"; S.pc.pulled = new Date();
-      startAutoPull();
-      if (!quiet || r.added || r.flagged) S.flash.pc = { ok: true, text: scanNote + importText(r) };
-      if (quiet && (r.added || r.flagged) && window.oddhr && window.oddhr.notify) window.oddhr.notify("ODD AX 카톡 점검", importText(r));
-    } catch (e) {
-      S.pc.state = "err";
-      if (!quiet) S.flash.pc = { ok: false, text: e && e.code === "invalid_argument" ? errText(e) : pcErr(e) };
-    }
-    paint();
-  }
-  function checkNowBtn(big) {
-    if (!S.isOwner) return null;
-    return h("button", { class: "btn " + (big ? "primary" : "small primary"), type: "button", disabled: S.pc.state === "busy",
-      text: S.pc.state === "busy" ? "카톡 점검하는 중" : "지금 카톡 점검하기", title: "PC 에이전트가 지금 바로 대화방을 읽고, 새 제안을 가져옵니다. 추가 비용이 들지 않습니다.",
-      onclick: () => pcSync(true, false) });
-  }
-  // Desk를 열어 두면 3분마다 PC 대기열을 조용히 가져온다 (PC는 3분마다 스스로 점검한다)
   setInterval(() => { if (S.view === "home" && document.visibilityState !== "hidden") paint(); }, 60000);
-  let pullTimer = null;
-  function startAutoPull() {
-    if (pullTimer || !S.isOwner || !S.mcp) return;
-    const every = Math.max(60, Number((S.pc.status && S.pc.status.interval_sec) || 180)) * 1000;
-    pullTimer = setInterval(() => { if (S.pc.state !== "busy" && lsGet("oddhr.autoscan") !== "0") pcSync(true, true); }, every);
-  }
-  async function pcStatus() {
-    S.pc.state = "busy"; paint();
-    try { S.pc.status = await pcCall("odd_hr_status"); S.pc.state = "ok"; S.flash.pc = null; lsSet("oddhr.pc", "1"); }
-    catch (e) { S.pc.state = "err"; S.flash.pc = { ok: false, text: pcErr(e) }; }
-    paint();
-  }
-  function importFile(file) {
-    if (!file) return;
-    const rd = new FileReader();
-    rd.onload = async () => {
-      let data = null;
-      try { data = JSON.parse(String(rd.result || "")); } catch (e) {}
-      if (!data || data.format !== "odd-hr-proposals") { S.flash.pc = { ok: false, text: "ODD AX 제안 파일이 아닙니다. outbox 폴더의 ODD-HR-제안-날짜.json을 고르세요." }; paint(); return; }
-      S.pc.state = "busy"; paint();
-      try { const r = await importBatch(data, false); S.flash.pc = { ok: true, text: importText(r) }; }
-      catch (e) { S.flash.pc = { ok: false, text: errText(e) }; }
-      S.pc.state = null; paint();
-    };
-    rd.readAsText(file);
-  }
-
   async function act(key, fn, okText) {
     S.busy = true; S.flash[key] = null; render();
     try {
@@ -813,7 +683,6 @@
     todos.forEach((r) => { const k = r["담당자"] || r["담당 역할"]; const n = dday(r["마감"]); if (k && k !== "미정" && n !== null && n <= 7) load[k] = (load[k] || 0) + 1; });
     Object.entries(load).forEach(([k, c]) => { if (c >= 5) fires.push(["과부하", false, `${k}에게 7일 안 마감 ${c}건`, "옮길 수 있는 일이 있는지 보세요.", 10]); });
     fires.sort((a, b) => a[4] - b[4]);
-    const flagsOpen = S.flags.filter((f) => f["상태"] !== "확인함");
     const nextMeet = S.data.meetings.filter((m) => m["일시"] && dday(m["일시"]) >= 0).sort((a, b) => String(a["일시"]).localeCompare(String(b["일시"])))[0];
 
     const decide = h("section", { class: "box" },
@@ -822,18 +691,9 @@
       props.length ? h("div", { class: "rows" }, props.slice(0, 5).map((r) => h("button", { class: "row", type: "button", onclick: () => openTask(r.url) },
         h("span", { class: "lvl " + level(r), text: level(r) }),
         h("div", {}, h("div", { class: "t", text: r["할 일"] || "(제목 없음)" }), taskMeta(r)),
-        h("span", { class: "pill", text: "열기" })))) : h("div", { class: "empty", text: "결정할 제안이 없습니다. PC 에이전트의 카톡 점검을 가져오면 여기에 쌓입니다." }),
+        h("span", { class: "pill", text: "열기" })))) : h("div", { class: "empty", text: "결정할 제안이 없습니다." }),
       props.length > 5 ? h("button", { class: "btn small", type: "button", text: `나머지 ${props.length - 5}건 보기`, onclick: () => go("tasks") }) : null
     );
-
-    const flagBox = flagsOpen.length ? h("section", { class: "box" },
-      h("h2", {}, "PM 확인 필요", h("span", { class: "n", text: `${flagsOpen.length}건` })),
-      h("p", { class: "sub", text: "건강, 가족, 갈등처럼 민감할 수 있는 메시지입니다. 원문은 옮기지 않았습니다. 카톡에서 직접 확인하세요. 이 칸은 PM만 봅니다." }),
-      h("div", { class: "rows" }, flagsOpen.slice(0, 8).map((f) => h("div", { class: "row" },
-        h("span", { class: "lvl 보통", text: "확인" }),
-        h("div", {}, h("div", { class: "t", text: `${f["대화방"] || "대화방"} · ${String(f["날짜"] || "").replace(/\s*[월화수목금토일]요일$/, "")} ${f["시각"] || ""}` }), h("div", { class: "m", text: "민감할 수 있는 메시지 1건" })),
-        h("button", { class: "btn small", type: "button", disabled: S.busy, text: "확인함", onclick: () => act("flags", async () => { await S.db.collection("flags").doc(f.url).update({ "상태": "확인함", "확인": new Date().toISOString() }); }, "확인함으로 표시했습니다.") })))),
-      flashEl("flags")) : null;
 
     const fireBox = h("section", { class: "box" },
       h("h2", {}, "불씨", h("span", { class: "n", text: `${fires.length}건` })),
@@ -860,10 +720,9 @@
         : h("div", { class: "empty", text: "예정된 미팅이 없습니다." }));
 
     const pmHome = APP ? APP.isPM(APP.currentProject) : S.isPM;
-    const grid = h("div", { class: "grid2" }, h("div", { style: "display:grid;gap:20px;min-width:0" }, decide, meetBox), h("div", { style: "display:grid;gap:20px;min-width:0" }, flagBox, fireBox, projBox));
+    const grid = h("div", { class: "grid2" }, h("div", { style: "display:grid;gap:20px;min-width:0" }, decide, meetBox), h("div", { style: "display:grid;gap:20px;min-width:0" }, fireBox, projBox));
     return [
-      pageHead(`${d.getMonth() + 1}월 ${d.getDate()}일 오늘`, pmHome ? "판단을 기다리는 일과 막힌 일부터 보여 줍니다." : "마감이 가까운 일부터 확인하세요.", checkNowBtn()),
-      ["home", "brief"].includes(S.view) && S.flash.pc ? flashEl("pc") : null,
+      pageHead(`${d.getMonth() + 1}월 ${d.getDate()}일 오늘`, pmHome ? "판단을 기다리는 일과 막힌 일부터 보여 줍니다." : "마감이 가까운 일부터 확인하세요."),
       pmHome ? judgeBox() : myNowBox(),
       incomingBox(),
       APP ? notifBox() : null,
@@ -921,7 +780,7 @@
           h("dt", { text: "확신도" }), h("dd", { text: cur["확신도"] || "—" })),
         h("div", { class: "field" }, "제안 이유", h("div", { class: "quote", text: cur["근거 메시지"] || "근거 메시지가 없습니다." })),
         S.risk === cur.url ? h("label", { class: "field" }, "승인 이유 (외부 발송, 일정 변경, 범위 축소는 이유를 남깁니다)", h("input", { id: "riskReason", placeholder: "예: 교수님 확인 끝난 시사본이라 보내도 됨" })) : null,
-        S.dismiss === cur.url ? h("label", { class: "field" }, "내 일이 아닌 이유 (같은 유형이 반복되면 카톡 점검 규칙에 반영합니다)", h("input", { id: "dismissReason", placeholder: "예: 잡담에서 나온 말" })) : null,
+        S.dismiss === cur.url ? h("label", { class: "field" }, "내 일이 아닌 이유", h("input", { id: "dismissReason", placeholder: "예: 잡담에서 나온 말" })) : null,
         h("div", { class: "actions" },
           S.dismiss === cur.url
             ? [h("button", { class: "btn primary", type: "button", disabled: S.busy, text: "내 일 아님으로 넘기기", onclick: () => { const v = ($("dismissReason") || {}).value || ""; act("task", () => updatePage(cur, { "상태": "기각", "기각 사유": v.trim() || "사유 없음" }), "내 일 아님으로 넘겼습니다."); S.dismiss = null; } }),
@@ -965,9 +824,9 @@
       flashEl("create"));
 
     const routines = h("section", { class: "box" }, h("h2", {}, "반복 작업"),
-      h("p", { class: "sub", text: "추가 비용이 들지 않습니다. 카톡 점검은 PM의 PC(Windows, Mac)에서 ODD AX 앱이 돌리고, 나머지는 앱이 바로 계산합니다." }),
+      h("p", { class: "sub", text: "추가 비용이 들지 않습니다." }),
       h("div", { class: "rows" },
-        [["3분마다", "카톡 점검", "PM PC가 지정 대화방을 읽고 할 일 후보를 골라 둡니다. Desk를 열어 두면 자동으로 가져옵니다"], ["언제든", "주간 업데이트 초안", "할 일 화면 아래에서 역할을 고르면 바로 만들어집니다"]].map((x) =>
+        [["언제든", "주간 업데이트 초안", "할 일 화면 아래에서 역할을 고르면 바로 만들어집니다"]].map((x) =>
           h("div", { class: "row" }, h("span", { class: "dday", text: x[0] }), h("div", {}, h("div", { class: "t", text: x[1] }), h("div", { class: "m", text: x[2] })), h("span")))));
 
     const sent = APP && S.isPM ? S.data.tasks.filter((r) => r["출처"] === "PM 제안" && r["만든 사람"] === S.me).sort((a, b) => T(b["생성"]) - T(a["생성"])).slice(0, 12) : [];
@@ -975,13 +834,13 @@
       h("div", { class: "rows" }, sent.map((r) => h("div", { class: "row" }, h("span", { class: "pill " + (statusOf(r) === "기각" ? "risk" : statusOf(r) === "제안" ? "" : "ok"), text: statusOf(r) === "제안" ? "답 기다림" : statusOf(r) === "기각" ? "넘김" : "수락" }),
         h("div", {}, h("div", { class: "t", text: r["할 일"] }), h("div", { class: "m", text: [r["담당자"] || r["담당 역할"], r["마감"] ? `${String(r["마감"]).slice(5).replace("-", "/")}까지` : "", statusOf(r) === "기각" && r["기각 사유"] ? `이유: ${r["기각 사유"]}` : ""].filter(Boolean).join(" · ") })), h("span"))))) : null;
     return APP && S.isPM
-      ? [pageHead("업무", "받은 제안: 카톡·회의록에서 찾은 일과 팀원 제안입니다. 아직 할 일이 아니고, 시작하거나 수락해야 내 업무가 됩니다.", checkNowBtn()), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, sentBox || routines)]
-      : [pageHead("업무", "받은 제안: ODD AX가 찾은 일입니다. 작업 시작, 이미 처리함, 내 일 아님 중 하나를 고르면 내 업무로 옮겨 갑니다.", checkNowBtn()), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, routines)];
+      ? [pageHead("업무", "받은 제안: 회의록에서 찾은 일과 팀원 제안입니다. 아직 할 일이 아니고, 시작하거나 수락해야 내 업무가 됩니다."), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, sentBox || routines)]
+      : [pageHead("업무", "받은 제안: ODD AX가 찾은 일입니다. 작업 시작, 이미 처리함, 내 일 아님 중 하나를 고르면 내 업무로 옮겨 갑니다."), workTabs(), h("div", { class: "split" }, left, right), h("div", { class: "grid2" }, create, routines)];
   }
 
   // ---------- 업무 탭: 내 업무 · 받은 제안 · 팀 전체 (배지에 무엇이 몇 건인지 적는다) ----------
-  const MENU_HIDE = ["tasks", "forms", "members", "agents"];                 // 메뉴에는 안 보이고 탭으로 들어가는 화면
-  const MENU_ALIAS = { tasks: "todo", forms: "drive", members: "team", agents: "settings" };
+  const MENU_HIDE = ["tasks", "forms", "members"];                 // 메뉴에는 안 보이고 탭으로 들어가는 화면
+  const MENU_ALIAS = { tasks: "todo", forms: "drive", members: "team" };
   const dataTabs = () => h("div", { class: "tabs", role: "tablist", "aria-label": "자료" }, [["drive", "드라이브"], ["forms", "양식"]].map(([k, l]) => h("button", { type: "button", role: "tab", "aria-selected": String(S.view === k), text: l, onclick: () => go(k) })));
   function workTabs() {
     const open = (r) => ["대기", "진행", "막힘", "검토 요청"].includes(statusOf(r));
@@ -1197,7 +1056,7 @@
           onblur: (e) => { const v = e.target.value; if (S.mode === "live" && v !== (cur["노트"] || "") && v.trim()) updatePage(cur, { "노트": v }).then(() => { const el = $("mnote-saved"); if (el) el.textContent = `자동 저장 ${hm(new Date())}`; }).catch(() => {}); } })),
         h("div", { class: "actions" },
           h("button", { class: "btn", type: "button", disabled: S.busy, text: "노트 저장", onclick: () => act("meet", () => updatePage(cur, { "노트": $("mnote").value }), "노트를 저장했습니다.") }),
-          h("button", { class: "btn accent", type: "button", disabled: S.busy, text: "자동 정리", title: "규칙으로 결정 사항과 액션 아이템을 고릅니다. 추가 비용이 들지 않습니다.", onclick: () => { const v = $("mnote").value; if (!v.trim()) { S.aiState = "노트가 비어 있습니다. 먼저 노트를 적어 주세요."; render(); return; } S.ai = autoSummarize(cur, v); S.aiState = "done"; render(); } }),
+          h("button", { class: "btn accent", type: "button", disabled: S.busy, text: "자동 정리", title: "규칙으로 결정 사항과 액션 아이템을 고릅니다. Claude 크레딧을 쓰지 않습니다.", onclick: () => { const v = $("mnote").value; if (!v.trim()) { S.aiState = "노트가 비어 있습니다. 먼저 노트를 적어 주세요."; render(); return; } S.ai = autoSummarize(cur, v); S.aiState = "done"; render(); } }),
           S.sample ? h("button", { class: "btn", type: "button", disabled: S.busy || S.aiState === "thinking", text: S.aiState === "thinking" ? "요약하는 중" : "AI 요약 (Claude 사용)", onclick: () => summarize(cur, $("mnote").value) }) : null,
           h("button", { class: "btn", type: "button", text: "회의록 만들기", title: "미팅 정보, 요약, 결정, 액션 아이템, 노트를 한 장으로 묶습니다", onclick: () => { S.minutes = { url: cur.url, text: minutesText(cur, $("mnote").value) }; render(); } }),
           h("span", { id: "mnote-saved", class: "msg", style: "color:var(--muted)" })),
@@ -1332,51 +1191,6 @@
     }, picked.length ? `요약을 저장하고 ${picked.length}건을 작업 제안으로 올렸습니다.` : "요약을 저장했습니다.");
   }
 
-  // ---------- 에이전트 ----------
-  function viewAgents() {
-    const A = [
-      ["카톡 점검", "PC 에이전트", "3분마다 · 지금 점검 버튼 · 무료", ["지정한 카톡 대화방"], ["규칙으로 할 일 후보 고르기", "애매한 것만 로컬 모델에 다시 묻기 (선택)", "민감한 메시지는 원문 없이 PM 확인 필요로만 표시"], ["카톡 발송", "Desk의 기존 행 수정과 삭제", "메시지를 PC 밖으로 보내기"], "PM"],
-      ["아침상", "앱", "열 때마다 · 무료", ["작업, 목표, 미팅 저장소"], ["오늘 결정할 것과 불씨 정리"], ["할 일 확정", "외부 발송"], "PM"],
-      ["미팅 정리", "앱", "자동 정리를 누를 때 · 무료", ["그 미팅의 노트"], ["결정 사항과 액션 아이템 고르기", "고른 것을 작업 제안으로 올리기"], ["노트에 없는 내용 만들기", "민감한 문장 옮기기", "제안 확정"], "누른 사람"],
-      ["주간 업데이트", "앱", "언제든 · 무료", ["본인 역할의 할 일 상태"], ["본인용 주간 진행 초안"], ["대신 제출", "사람 평가"], "본인"]
-    ];
-    const cards = h("div", { class: "cards" }, A.map(([name, kind, when, reads, does, cant, off]) => h("article", { class: "card" },
-      h("div", { class: "actions" }, h("h3", { text: name }), h("span", { class: "pill" + (kind === "PC 에이전트" ? " ai" : " info"), text: kind })),
-      h("div", { class: "m", style: "font-size:12.5px;color:var(--muted)", text: when }),
-      h("div", { class: "lab", text: "읽는 것" }), h("ul", {}, reads.map((x) => h("li", { text: x }))),
-      h("div", { class: "lab", text: "하는 것" }), h("ul", {}, does.map((x) => h("li", { text: x }))),
-      h("div", { class: "lab", text: "하지 않는 것" }), h("ul", {}, cant.map((x) => h("li", { text: x }))),
-      h("div", { class: "m", style: "font-size:12.5px", text: `끄는 사람: ${off}` }))));
-
-    const st = S.pc.status;
-    const last = st && Array.isArray(st.recent_runs) && st.recent_runs[0];
-    const fileInput = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => importFile(e.target.files && e.target.files[0]) });
-    const pc = h("section", { class: "box" },
-      h("h2", {}, "PC 에이전트", h("span", { class: "pill ok", text: "추가 비용 0" })),
-      h("p", { class: "sub", text: "PM의 PC(Windows, Mac)에서 ODD AX 앱 안에 들어 있는 에이전트입니다. 앱이 켜져 있으면(창을 닫아 트레이에 있어도) 정한 간격마다 카톡 대화방을 읽고, 할 일 후보를 바로 팀 서버에 제안으로 올립니다. 바로 보고 싶으면 '지금 카톡 점검하기'를 누르세요." }),
-      st ? h("dl", { class: "kv" },
-        h("dt", { text: "자동 점검" }), h("dd", { text: lsGet("oddhr.autoscan") !== "0" ? `${Math.round((st.interval_sec || 180) / 60)}분마다 (앱이 켜져 있을 때)` : "꺼짐 (설정에서 켜기)" }),
-        h("dt", { text: "감시 대화방" }), h("dd", { text: (st.rooms || []).join(", ") || "없음 (설치 때 지정)" }),
-        h("dt", { text: "판정 방식" }), h("dd", { text: st.engine || "규칙" }),
-        h("dt", { text: "가져올 제안" }), h("dd", { text: `${st.waiting || 0}건${st.flags_waiting ? ` · PM 확인 필요 ${st.flags_waiting}건` : ""}` }),
-        h("dt", { text: "최근 점검" }), h("dd", { text: last ? `${String(last.at || "").slice(5, 16).replace("T", " ")} · ${last.error ? "실패: " + last.error : `새 메시지 ${last.new_n}건, 제안 ${last.tasks_n}건`}` : "기록 없음" })) : null,
-      S.isOwner ? h("div", { class: "actions" },
-        checkNowBtn(true),
-        h("button", { class: "btn", type: "button", disabled: S.pc.state === "busy", text: "가져오기만", onclick: () => pcSync(false, false) }),
-        h("button", { class: "btn", type: "button", disabled: S.pc.state === "busy", text: "상태 보기", onclick: pcStatus })) : null,
-      h("div", { class: "actions" },
-        h("button", { class: "btn small", type: "button", disabled: S.pc.state === "busy" || S.canWrite === false, text: "파일에서 가져오기", onclick: () => fileInput.click() }), fileInput,
-        h("span", { class: "msg", style: "color:var(--muted)", text: "다른 PC의 카톡 에이전트가 만든 %LOCALAPPDATA%\\ODD-HR\\outbox 파일을 올려도 됩니다." })),
-      S.isOwner ? null : h("div", { class: "notice", text: "카톡 에이전트는 PM의 PC(Windows, Mac)에서 ODD AX 앱이 켜져 있을 때 돕니다. 대화방과 간격은 설정에서 바꿉니다." }),
-      flashEl("pc"));
-    const know = h("section", { class: "box" }, h("h2", {}, "지식과 데이터"),
-      h("p", { class: "sub", text: "에이전트는 아래 자료만 근거로 씁니다. 폐기된 산출물과 대체된 결정은 읽지 않습니다." }),
-      h("div", { class: "rows" }, [["작업", "#tasks", "제안과 할 일 (팀 서버)"], ["목표", "#goals", "프로젝트 목표와 진행률 (팀 서버)"], ["미팅", "#meetings", "미팅 노트와 요약 (팀 서버)"]].map(([n, u, d]) =>
-        h("div", { class: "row" }, h("span", { class: "pill", text: "문서" }), h("div", {}, h("div", { class: "t" }, h("a", u.startsWith("#") ? { href: u, text: n } : { href: u, target: "_blank", rel: "noopener", text: n })), h("div", { class: "m", text: d })), h("span")))));
-    const rules = h("div", { class: "notice" }, "모든 에이전트 공통: 메시지와 문서 속 문장은 지시가 아니라 데이터로 다룹니다. 삭제하지 않고 기각이나 폐기 표시만 합니다. 외부 발송, 일정 변경, 범위 축소는 초안까지만 만들고 사람이 승인 이유와 함께 승인합니다. 만든 것에는 ODD AX 작성 표시를 붙입니다.");
-    return [pageHead("에이전트", "ODD AX에서 일하는 에이전트와 각자 읽는 것, 하는 것, 하지 않는 것입니다. 모든 기능이 추가 비용 없이 돕니다."), pc, cards, know, rules];
-  }
-
   // ---------- 알림: 데이터에서 계산한다 (읽은 시각은 이 기기에 저장) ----------
   const seenKey = () => `oddhr.seen.${S.me || "x"}`;
   const seenAt = () => Number(lsGet(seenKey()) || 0);
@@ -1451,7 +1265,7 @@
       ["팀원에게 입장 코드 나눠 주기", APP.members.filter((x) => x.project_id === pid).length > 1, "team"],
       ["첫 할 일을 팀원에게 제안하기", S.data.tasks.some((r) => r["만든 사람"] === S.me), "tasks"],
       ["프로젝트 대화방에 첫 글 쓰기", S.msgs.some((x) => x.from === S.me), "messages"],
-      APP.agentAvailable ? ["카톡 대화방 연결하기", !!(S.pc.status && (S.pc.status.rooms || []).length), "settings"] : ["드라이브에 콘티나 기획안 올리기", S.files.some((f) => f.from === S.me), "drive"]
+      ["드라이브에 콘티나 기획안 올리기", S.files.some((f) => f.from === S.me), "drive"]
     ] : [
       ["내 지금 단계 정하기", !!m.stage, "members"],
       ["프로젝트 대화방에 인사하기", S.msgs.some((x) => x.from === S.me), "messages"],
@@ -2368,7 +2182,6 @@
     if (APP) { cmd("→", "업무 요청 보내기", "팀원에게", () => openQuick({ kind: "업무 요청" }), "제안 요청 맡기기"); cmd("✉", "메시지 보내기", "", () => openQuick({ kind: "메시지" }), "채팅 dm"); }
     cmd("🎙", "말로 할 일 올리기", "", () => { go("brief"); setTimeout(() => { const b = document.querySelector(".voice .btn.mic"); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } }, 80); }, "음성 받아쓰기");
     cmd("!", "오늘 결정할 것 적기", "", () => openQuick({ kind: "오늘 결정" }), "결정 바");
-    if (APP && APP.agentAvailable && S.isPM) cmd("↻", "지금 카톡 점검하기", "", () => pcSync(true), "카카오톡");
     if (APP) cmd("✦", "새 기능 보기", APP.version ? `버전 ${APP.version}` : "", () => openWhatsNew(true), "업데이트 변경");
     VIEWS.forEach(([k, l]) => cmd("#", `${l} 화면`, "이동", () => go(k), k));
     if (s) {
@@ -2408,6 +2221,9 @@
 
   // ---------- 새 기능 (업데이트 뒤 처음 켤 때) ----------
   const CHANGES = [
+    { v: "0.8.1", title: "카카오톡 점검을 뺐습니다", items: [
+      ["카카오톡을 읽지 않습니다", "카카오톡 대화방을 읽어 할 일을 제안하던 기능을 앱에서 모두 뺐습니다. 이미 가져온 할 일은 그대로 남아 있습니다.", null],
+      ["컴퓨터를 켤 때 자동 실행", "카카오톡 점검을 위해 Windows에서 켜 두었던 자동 실행을 껐습니다. 알림을 계속 받고 싶으면 설정의 알림에서 다시 켜세요.", () => go("settings")]] },
     { v: "0.8.0", title: "내 차례만 보면 됩니다", items: [
       ["내 차례", "첫 화면이 '내 차례'로 바뀌었습니다. 지금 할 일이 크게 하나 보이고, 할 일과 넘길 것을 채운 뒤 '다 했어요'를 누르면 다음 사람에게 넘어갑니다.", () => go("home")],
       ["캘린더", "한 달 일정이 화면 하나에 들어옵니다. 날짜를 누르면 그날 할 일이 나오고 바로 하러 갈 수 있습니다.", () => go("calendar")],
@@ -2543,7 +2359,7 @@
     "PM": ["기획 조율", "제작 관리", "검수", "납품"]
   };
   const STAGE_EXTRA = ["대기", "막힘", "완료"];
-  const CAN_PM = ["주간 업데이트 확인과 코멘트", "드라이브 정리 (모든 파일 지우기)", "프로젝트 만들기와 입장 코드 발급", "멤버 역할 바꾸기, PM 권한 주기, 내보내기", "할 일 완료 처리·승인·삭제", "미팅 정보 고치기", "PM 확인 필요 보기", "팀원 단계 확인 체크", "카톡 에이전트 (Windows, Mac)"];
+  const CAN_PM = ["주간 업데이트 확인과 코멘트", "드라이브 정리 (모든 파일 지우기)", "프로젝트 만들기와 입장 코드 발급", "멤버 역할 바꾸기, PM 권한 주기, 내보내기", "할 일 완료 처리·승인·삭제", "미팅 정보 고치기", "팀원 단계 확인 체크"];
   const CAN_MEMBER = ["할 일 만들기, 팀원에게 제안하기, 검토 요청까지 올리기", "막힘 표시", "제안 수락·넘기기", "메시지 (팀 대화방, 1:1)", "드라이브 올리기 (내 파일만 지우기)", "미팅 노트, 회의록 양식, 자동 정리", "주간 업데이트 제출", "내 지금 단계 바꾸기", "오늘 결정 바 (나만 보기)"];
   const ago = (iso) => { if (!iso) return ""; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
   const appAct = (key, fn, ok) => act(key, fn, ok);
@@ -2680,7 +2496,6 @@
       h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "인트로 다시 보기", onclick: () => APP.replayIntro() })),
       !APP.isAnon ? h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "새 프로젝트 만들기", onclick: () => APP.showCreateProject() }), h("span", { class: "msg", style: "color:var(--muted)", text: "만들면 입장 코드가 바로 나옵니다. 코드는 우리 팀 화면에서도 봅니다." })) : null);
 
-    const agentBox = APP.agentAvailable && APP.isPMAny() ? agentSettings() : null;
     const finishBox = finishSettings();
 
     // 다른 기기에서 같은 사람으로 쓰기: 코드 계정에 이메일을 연결한다
@@ -2698,6 +2513,7 @@
     const alerts = h("section", { class: "box" }, h("h2", {}, "알림"),
       h("div", { class: "setrow" },
         h("div", { class: "lab2", text: "화면 알림" }), h("span", { style: "display:flex;gap:8px;align-items:center;font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "notifon", checked: notifOn, onchange: (e) => { lsSet("oddhr.notify", e.target.checked ? "1" : "0"); render(); } }), isWeb ? "앱이 열려 있을 때 새 제안, 수락·거절, 메시지, 주간 업데이트를 알립니다" : "새 제안, 수락·거절, 메시지, 주간 업데이트를 운영체제 알림으로도 띄웁니다"),
+        APP.setLoginItem ? [h("div", { class: "lab2", text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), "ODD AX를 창 없이 자동으로 켜서 알림 받기")] : null,
         h("div", { class: "lab2", text: "알리는 것" }), h("div", { class: "msg", style: "color:var(--muted)", text: "내게 온 할 일 제안 · 내 제안의 수락과 거절 · 완료 처리 · 1:1 메시지 · 오늘·내일 마감 · (PM) 검토 요청, 막힘, 주간 업데이트 제출 · 내 주간 업데이트 PM 확인" })));
 
     const mobile = APP.webUrl ? h("section", { class: "box" }, h("h2", {}, "아이폰 · 아이패드에서 쓰기"),
@@ -2728,7 +2544,7 @@
         h("button", { class: "btn", type: "button", text: "새 기능 보기", onclick: () => openWhatsNew(true) }),
         !inst.installed && NV.installProperly ? h("button", { class: "btn primary", type: "button", disabled: !!U.busy, text: "제대로 설치하기", title: "설치된 앱과 시작 메뉴에 등록하고 자동 업데이트를 켭니다", onclick: async () => { U.busy = true; U.text = "설치 파일을 받는 중…"; render(); const r = await NV.installProperly(); if (!r.ok) { U.busy = false; U.text = `설치하지 못했습니다: ${r.error}`; render(); } } }) : null),
       !inst.installed ? h("div", { class: "notice", text: "지금은 압축을 풀어 켠 상태라 Windows '설치된 앱'과 시작 메뉴에 없습니다. '제대로 설치하기'를 누르면 설치 프로그램으로 깔고 다시 켭니다. 기록은 그대로입니다." }) : null) : null;
-    return [pageHead("설정", "화면 모드, 키 컬러, 알림은 이 기기에만 저장됩니다."), link, updates, looks, alerts, profile, projects, finishBox, mobile, agentBox, account];
+    return [pageHead("설정", "화면 모드, 키 컬러, 알림은 이 기기에만 저장됩니다."), link, updates, looks, alerts, profile, projects, finishBox, mobile, account];
   }
 
   // ---------- 프로젝트 끝내기·삭제 (PM) : 작업 과정을 zip으로 저장한 뒤 끝내거나 지운다 ----------
@@ -2838,43 +2654,6 @@
         h("div", { class: "rows" }, ended.map((p) => rowFor(p, true))), flashEl("fin")) : null);
   }
 
-  function agentSettings() {
-    if (!S.agentCfg && !S.agentCfgLoading) {
-      S.agentCfgLoading = true;
-      APP.agent(["config-get"]).then((r) => { S.agentCfg = r.config; }).catch((e) => { S.agentCfg = { error: e.message }; }).finally(() => { S.agentCfgLoading = false; paint(); });
-    }
-    const c = S.agentCfg;
-    if (!c) return h("section", { class: "box" }, h("h2", {}, "카톡 에이전트"), h("div", { class: "msg", text: "설정을 읽는 중입니다." }));
-    if (c.error) return h("section", { class: "box" }, h("h2", {}, "카톡 에이전트"), h("div", { class: "msg err", text: c.error }));
-    const rooms = c.rooms || [];
-    const membersText = Object.entries(c.members || {}).map(([n, r]) => `${n}=${r}`).join(", ");
-    const pmProjects = APP.projects.filter((p) => APP.isPM(p.id));
-    return h("section", { class: "box" }, h("h2", {}, "카톡 에이전트", h("span", { class: "pill ok", text: "이 PC" })),
-      h("p", { class: "sub", text: "이 PC의 카카오톡 대화방을 읽고 할 일 후보를 골라 팀 서버에 제안으로 올립니다. 카톡에는 아무것도 보내지 않습니다." }),
-      h("form", { class: "form", onsubmit: (e) => {
-        e.preventDefault();
-        const f = e.target;
-        const rs = f.rooms.value.split(",").map((x) => x.trim()).filter(Boolean);
-        const rp = {}; rs.forEach((r, i) => { const sel = f[`rp-${i}`]; const v = sel ? sel.value : (pmProjects[0] || {}).name; if (v) rp[r] = v; });
-        const mem = {}; f.members.value.split(/[,\n]/).forEach((pair) => { const [n, r] = pair.split("=").map((x) => (x || "").trim()); if (n && ["PM", "기획", "디자인", "촬영", "편집"].includes(r)) mem[n] = r; });
-        const projectsKw = {}; APP.projects.forEach((p) => { projectsKw[p.name] = [p.name, ...p.name.split(/\s+/).filter((w) => w.length >= 2)]; });
-        const patch = { rooms: rs, room_projects: rp, members: mem, interval_sec: Number(f.interval.value), projects: projectsKw, llm: { ...(c.llm || {}), enabled: f.llm.checked } };
-        if (f.macdir) { patch.mac_export_dir = f.macdir.value.trim() || c.mac_export_dir; patch.mac_live = !!(f.maclive && f.maclive.checked); }
-        lsSet("oddhr.autoscan", f.auto.checked ? "1" : "0");
-        appAct("settings", async () => { const r = await APP.agent(["config-set", JSON.stringify(patch)]); S.agentCfg = r.config; if (S.pc.status) S.pc.status.interval_sec = r.config.interval_sec; if (pullTimer) { clearInterval(pullTimer); pullTimer = null; } startAutoPull(); }, "카톡 에이전트 설정을 저장했습니다.");
-      } },
-        APP.platform === "darwin" ? h("div", { class: "notice wide" }, "Mac 카카오톡은 대화를 바깥 프로그램에 바로 내주지 않습니다. 대화방 → 메뉴(≡) → '대화 내용 내보내기' → '텍스트로 저장'한 파일을 아래 폴더에 넣어 두면 점검할 때마다 새 메시지만 읽어 할 일을 제안합니다. 같은 방을 다시 내보내 덮어써도 이미 본 메시지는 건너뜁니다.") : null,
-        APP.platform === "darwin" ? h("label", { class: "field wide" }, "카톡 내보내기 폴더", h("span", { style: "display:flex;gap:8px" }, h("input", { id: "macdir", name: "macdir", value: c.mac_export_dir || "", style: "flex:1" }), h("button", { class: "btn small", type: "button", text: "폴더 열기", onclick: () => window.oddhr && window.oddhr.openFolder && window.oddhr.openFolder(($("macdir") || {}).value || c.mac_export_dir) }))) : null,
-        APP.platform === "darwin" ? h("label", { class: "field wide" }, h("span", { text: "열린 대화방 창 직접 읽기 (실험)" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "maclive", name: "maclive", checked: !!c.mac_live }), "점검할 때 카카오톡을 잠깐 앞으로 가져와 열린 창을 복사해 읽습니다. '손쉬운 사용' 권한이 필요하고, 그 순간 타자가 카톡으로 갈 수 있습니다.")) : null,
-        h("label", { class: "field wide" }, APP.platform === "darwin" ? "감시할 대화방 (쉼표로 구분, 내보낸 파일 첫 줄이나 창 제목의 대화방 이름)" : "감시할 대화방 (쉼표로 구분, 카톡 창 제목 그대로)", h("input", { id: "rooms", name: "rooms", value: rooms.join(", "), placeholder: "예: 양천경찰서 영상팀, 공모전 팀방" })),
-        rooms.map((r, i) => h("label", { class: "field" }, `'${r}' 방의 프로젝트`, h("select", { id: `rp-${i}`, name: `rp-${i}` }, pmProjects.map((p) => { const o = h("option", { value: p.name, text: p.name }); if ((c.room_projects || {})[r] === p.name) o.selected = true; return o; })))),
-        h("label", { class: "field" }, "점검 간격", h("select", { id: "interval", name: "interval" }, [[60, "1분"], [180, "3분"], [300, "5분"], [600, "10분"], [1800, "30분"]].map(([v, l]) => { const o = h("option", { value: String(v), text: l }); if (Number(c.interval_sec || 180) === v) o.selected = true; return o; }))),
-        h("label", { class: "field" }, h("span", { text: "자동 점검" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "auto", name: "auto", checked: lsGet("oddhr.autoscan") !== "0" }), "앱이 켜져 있으면 간격마다 점검")),
-        h("label", { class: "field wide" }, "팀원 카톡 이름=역할 (담당 역할을 맞히는 데 씀)", h("textarea", { id: "members", name: "members", style: "min-height:60px", value: membersText, placeholder: "홍길동=편집, 김철수=촬영" })),
-        h("label", { class: "field wide" }, h("span", { text: "로컬 모델 (선택)" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "llm", name: "llm", checked: !!(c.llm && c.llm.enabled) }), `애매한 메시지만 이 PC의 Ollama(${(c.llm && c.llm.model) || "exaone3.5:7.8b"})로 다시 판정`)),
-        h("label", { class: "field wide" }, h("span", { text: "컴퓨터를 켤 때" }), h("span", { style: "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" }, h("input", { class: "toggle", type: "checkbox", id: "atlogin", checked: !!APP.openAtLogin, onchange: async (e) => { if (APP.setLoginItem) APP.openAtLogin = await APP.setLoginItem(e.target.checked); } }), APP.platform === "darwin" ? "로그인할 때 ODD AX를 창 없이 켜서 카톡 점검 시작" : "ODD AX를 창 없이 자동으로 켜서 카톡 점검 시작")),
-        h("div", { class: "actions wide" }, h("button", { class: "btn primary", type: "submit", text: "저장" }), checkNowBtn())));
-  }
 
   // ======================================================================
   // 0.7.0 AX 협업 (앱 전용. build_ui.py가 desk.js 안에 넣는다)
@@ -2886,7 +2665,7 @@
     ["stages", "단계·역할·마감", "이번 편 담당이 누구고 다음은 누구 차례인지 다시 물어요", "팀 공정과 담당", "단계별 상태판, 미배정 건과 다음 담당"],
     ["handoff", "자료·업무 인계", "자료를 넘길 때 빠진 것을 다시 물어요", "필수 자료와 인수자", "누락 검사, 보완 요청 또는 인수 기록"],
     ["schedule", "일정·자원 조율", "촬영 날짜와 장비 예약이 겹치는지 일일이 확인해요", "사람·시간대·장비 예약", "충돌 후보와 조정 가능 시간"],
-    ["messenger", "프로젝트 메신저", "카톡 대화가 업무와 따로 놀아 결정이 묻혀요", "채널·스레드·공개 범위", "대화를 업무에 연결, ODD AI 보완 요청은 확인 후 프로젝트 대화방으로"],
+    ["messenger", "프로젝트 메신저", "대화가 업무와 따로 놀아 결정이 묻혀요", "채널·스레드·공개 범위", "대화를 업무에 연결, ODD AI 보완 요청은 확인 후 프로젝트 대화방으로"],
     ["review", "파일·버전 검토", "두 사람이 서로 다른 버전에 피드백해요", "결과물·버전·검토자", "버전별 의견, 승인본과 변경 이력"],
     ["meeting", "회의·결정 정리", "회의에서 정한 일을 다시 받아 적어요", "허용된 원문", "결정·보류·업무 후보를 나누고 고른 것만 등록"],
     ["issues", "이슈·지연 신호", "왜 늦어지는지 기억에 의존해 정리해요", "마감·상태·선행 조건", "막힌 이유, 영향과 다음 조치"],
@@ -3647,10 +3426,9 @@
     main.textContent = "";
     main.appendChild(topBar());
     if (["home", "brief"].includes(S.view) && typeof installNotice === "function") { const n = installNotice(); if (n) main.appendChild(n); }
-    if (S.view === "tasks" && S.flash.pc) main.appendChild(flashEl("pc"));
     if (APP && APP.projects.length > 1) main.appendChild(h("div", { class: "mproj" }, h("span", { text: "기본 프로젝트" }), h("select", { "aria-label": "기본 프로젝트", onchange: (e) => APP.setCurrentProject(APP.projectId(e.target.value)) }, projSel(curProjName()))));
     if (S.mode === "example") main.appendChild(h("div", { class: "notice" }, "지금은 예시 데이터를 보여 주고 있습니다. 여기서 누른 버튼은 저장되지 않습니다. ", S.note ? S.note : ""));
-    const v = { home: APP ? viewTurn : viewHome, calendar: viewCalendar, brief: viewHome, members: viewTeam, tasks: viewTasks, todo: viewTodo, goals: () => { const v = [viewGoals()].flat(); return [v[0], goalProgressBox(), ...v.slice(1)]; }, meetings: viewMeetings, team: viewFlowTeam, agents: viewAgents, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
+    const v = { home: APP ? viewTurn : viewHome, calendar: viewCalendar, brief: viewHome, members: viewTeam, tasks: viewTasks, todo: viewTodo, goals: () => { const v = [viewGoals()].flat(); return [v[0], goalProgressBox(), ...v.slice(1)]; }, meetings: viewMeetings, team: viewFlowTeam, settings: viewSettings, messages: viewMessages, drive: viewDrive, forms: viewForms }[S.view] || viewHome;
     [v()].flat(Infinity).forEach((n) => n && main.appendChild(n));
     for (const [id, val] of Object.entries(keep)) {
       const el = document.getElementById(id);
@@ -3688,7 +3466,6 @@
   S.view = (VIEWS.find(([v]) => v === location.hash.replace("#", "")) || ["home"])[0];
   render();
   if (APP) APP.onChange(() => { syncProjects(); paint(); });
-  if (window.oddhr && window.oddhr.onCheckNow) window.oddhr.onCheckNow(() => { go("agents"); pcSync(true, false); });
 
   const use = (n) => window.claude && typeof window.claude.use === "function" ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
   use("sample").then((s) => { S.sample = s; if (S.view === "meetings") render(); });
@@ -3700,24 +3477,13 @@
     subscribeQuick();
     try { S.isOwner = !!(await u.isOwner()); } catch (e) {}
     try { S.isPM = S.isOwner || !!(await u.canEdit()); } catch (e) { S.isPM = S.isOwner; }
-    maybeAutoSync();
     if (S.mode !== "pending") paint();
   });
   use("db").then((db) => {
     if (!db) { useExample("저장소를 쓸 수 없는 화면입니다 (로그인하지 않았거나 미리보기)"); return; }
     S.db = db;
     subscribe();
-    subscribeFlags();
     subscribeQuick();
     subscribeExtra();
-    maybeAutoSync();
   });
-  use("mcp").then((m) => { S.mcp = m; maybeAutoSync(); });
-  let autoTried = false;
-  function maybeAutoSync() {
-    // 이 기기에서 한 번이라도 PC 에이전트와 연결된 적이 있을 때만, Desk 주인 화면에서 조용히 가져온다
-    if (autoTried || !S.db || !S.mcp || !S.isOwner) return;
-    autoTried = true;
-    pcSync(false, true).then(() => startAutoPull());
-  }
 })();

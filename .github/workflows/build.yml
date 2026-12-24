@@ -45,110 +45,19 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run vendor
-          mkdir -p e2e-agent/kakaotalk_mcp
-          cp test/fake-kakao/kakaotalk_mcp/*.py e2e-agent/kakaotalk_mcp/
-          cp agent/oddhr_*.py e2e-agent/kakaotalk_mcp/
-          AGENT_DIR=$PWD/e2e-agent OUT_DIR=$PWD/e2e-shots npm run test:e2e
+          OUT_DIR=$PWD/e2e-shots npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: 시험-화면
           path: e2e-shots/*.png
 
-  agent:
-    name: 카톡 에이전트 (Windows 실행 파일)
-    needs: test
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: 카카오톡 연결 모듈 받기 (검토한 고정 버전)
-        shell: pwsh
-        run: |
-          $c = "4cf1a996396edfbe5fa5e4acf368877a65abb0bb"
-          Invoke-WebRequest "https://github.com/jjround/kakaotalk-mcp/archive/$c.zip" -OutFile k.zip
-          Expand-Archive k.zip -DestinationPath k
-          Move-Item "k/kakaotalk-mcp-$c" kmcp
-          Copy-Item agent/oddhr_*.py kmcp/src/kakaotalk_mcp/
-      - run: pip install pyinstaller==6.11.1 pywin32==308
-      - name: 실행 파일 만들기
-        run: >
-          pyinstaller --onefile --console --name odd-hr-agent --paths kmcp/src
-          --hidden-import kakaotalk_mcp.kakao --hidden-import kakaotalk_mcp.parse
-          --hidden-import kakaotalk_mcp.oddhr_agent --hidden-import kakaotalk_mcp.oddhr_extract --hidden-import kakaotalk_mcp.oddhr_llm
-          --distpath agent-dist agent/entry.py
-      - name: 실행 파일 시험
-        shell: pwsh
-        run: |
-          $out = & agent-dist/odd-hr-agent.exe --json status
-          Write-Host $out
-          if (-not ($out -match '"ok": true')) { throw "에이전트가 응답하지 않습니다" }
-      - name: 규칙 엔진 채점
-        env:
-          PYTHONIOENCODING: utf-8
-        run: python agent/eval/score.py 카톡-할일-판정-최종검증.csv
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agent
-          path: agent-dist/odd-hr-agent.exe
-
-  agent-mac:
-    name: 카톡 에이전트 (Mac ${{ matrix.arch }})
-    needs: test
-    strategy:
-      matrix:
-        include:
-          - { arch: arm64, os: macos-latest }
-          - { arch: x64, os: macos-15-intel }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: 꾸러미 만들기 (Mac 읽기 모듈 + 같은 판정 엔진)
-        run: |
-          c=4cf1a996396edfbe5fa5e4acf368877a65abb0bb
-          curl -sSL "https://github.com/jjround/kakaotalk-mcp/archive/$c.tar.gz" | tar xz
-          mkdir -p kmac/kakaotalk_mcp
-          touch kmac/kakaotalk_mcp/__init__.py
-          cp "kakaotalk-mcp-$c/src/kakaotalk_mcp/parse.py" kmac/kakaotalk_mcp/
-          cp agent/kakao_mac.py kmac/kakaotalk_mcp/kakao.py
-          cp agent/oddhr_*.py kmac/kakaotalk_mcp/
-      - run: pip install pyinstaller==6.11.1
-      - name: 실행 파일 만들기
-        run: >
-          pyinstaller --onefile --console --name odd-hr-agent --paths kmac
-          --hidden-import kakaotalk_mcp.kakao --hidden-import kakaotalk_mcp.parse
-          --hidden-import kakaotalk_mcp.oddhr_agent --hidden-import kakaotalk_mcp.oddhr_extract --hidden-import kakaotalk_mcp.oddhr_llm
-          --distpath agent-dist agent/entry.py
-      - name: 실행 파일 시험 (내보낸 카톡 파일로 점검)
-        run: |
-          file agent-dist/odd-hr-agent
-          export ODD_HR_HOME=$PWD/agent-home
-          mkdir -p exp
-          printf '시험방 님과 카카오톡 대화\n--------------- 2026년 11월 10일 화요일 ---------------\n[홍길동] [오후 3:10] 편집본 v02 내일 오전까지 드라이브에 올릴게요\n' > exp/시험방.txt
-          ./agent-dist/odd-hr-agent --json config-set "{\"rooms\":[\"시험방\"],\"mac_export_dir\":\"$PWD/exp\"}" > /dev/null
-          out=$(./agent-dist/odd-hr-agent --json scan 시험)
-          echo "$out"
-          echo "$out" | grep -q '"tasks": 1' || (echo "Mac 에이전트가 내보낸 파일에서 할 일을 찾지 못했습니다" && exit 1)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agent-mac-${{ matrix.arch }}
-          path: agent-dist/odd-hr-agent
-
   windows:
     name: Windows 앱
-    needs: agent
+    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: agent
-          path: agent-dist
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -190,7 +99,7 @@ jobs:
 
   mac:
     name: Mac 앱
-    needs: agent-mac
+    needs: test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -198,19 +107,10 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: agent-mac-arm64
-          path: agent-arm64
-      - uses: actions/download-artifact@v4
-        with:
-          name: agent-mac-x64
-          path: agent-x64
-      - name: 칩별 앱 만들기 (각 칩에 맞는 카톡 에이전트를 넣는다)
+      - name: 칩별 앱 만들기
         run: |
           npm run vendor
           for a in arm64 x64; do
-            rm -rf agent-dist && mkdir agent-dist && cp agent-$a/odd-hr-agent agent-dist/ && chmod +x agent-dist/odd-hr-agent
             npx electron-builder --mac --$a --dir --publish never
           done
         env:
@@ -247,11 +147,9 @@ jobs:
             dir="${pair%%:*}"; name="${pair##*:}"
             A="$(ls -d dist/$dir/*.app | head -1)"
             if [ "$IDENTITY" = "-" ]; then
-              codesign --force --sign - "$A/Contents/Resources/agent/odd-hr-agent"
               codesign --force --deep --sign - "$A"
             else
               OPT="--force --timestamp --options runtime --entitlements build/entitlements.mac.plist --sign"
-              codesign $OPT "$IDENTITY" "$A/Contents/Resources/agent/odd-hr-agent"
               find "$A/Contents/Frameworks" \( -name "*.dylib" -o -name "*.so" \) -exec codesign $OPT "$IDENTITY" {} \;
               for f in "$A"/Contents/Frameworks/*.framework "$A"/Contents/Frameworks/*.app; do codesign $OPT "$IDENTITY" "$f"; done
               codesign $OPT "$IDENTITY" "$A"
