@@ -884,7 +884,55 @@ NEW_VIEWS = r'''
   }
 '''
 AX_JS = (ROOT / "tools" / "ui-ax.js").read_text(encoding="utf-8")   # 0.7.0 팀 도구, ODD AI, 반복 규칙 (앱 전용)
-script = rep(script, "  // ---------- 렌더 ----------", NEW_VIEWS + "\n" + AX_JS + "\n  // ---------- 렌더 ----------")
+FLOW_JS = (ROOT / "tools" / "ui-flow.js").read_text(encoding="utf-8")   # 0.8.0 내 차례, 캘린더, 우리 팀 (앱 전용)
+script = rep(script, "  // ---------- 렌더 ----------", NEW_VIEWS + "\n" + AX_JS + "\n" + FLOW_JS + "\n  // ---------- 렌더 ----------")
+
+# ---------------------------------------------------------------- 0.8.0 이어달리기: 메뉴와 연결
+script = re.sub(r'    \["home", "오늘"\], \["todo", "업무"\].*', """    ["home", "내 차례"], ["calendar", "캘린더"], ["team", "우리 팀"], ["messages", "메시지"],
+    ["brief", "오늘 요약"], ["todo", "전체 업무"], ["tasks", "받은 제안"], ["drive", "자료"], ["forms", "양식"], ["meetings", "회의"], ["goals", "목표"], ["members", "팀원·코드"], ["agents", "카톡 에이전트"], ["settings", "설정"]""", script, count=1)
+script = rep(script, 'const MENU_HIDE = ["tasks", "forms"];', 'const MENU_HIDE = ["tasks", "forms", "members", "agents"];')
+script = rep(script, 'const MENU_ALIAS = { tasks: "todo", forms: "drive" };', 'const MENU_ALIAS = { tasks: "todo", forms: "drive", members: "team", agents: "settings" };')
+script = rep(script, 'const v = { home: viewHome,', 'const v = { home: APP ? viewTurn : viewHome, calendar: viewCalendar, brief: viewHome, members: viewTeam,')
+script = rep(script, 'meetings: viewMeetings, team: viewTeam,', 'meetings: viewMeetings, team: viewFlowTeam,')
+script = rep(script, 'const PRIMARY = APP ? ["home", "todo", "messages", "team"] : ["home", "todo", "meetings"];   // 아이폰 아래 막대: 오늘 · 업무 · 메시지 · 팀 · 더보기',
+             'const PRIMARY = APP ? ["home", "calendar", "team", "messages"] : ["home", "todo", "meetings"];   // 아이폰 아래 막대: 내 차례 · 캘린더 · 우리 팀 · 메시지 · 더보기')
+script = rep(script, 'counts.home = unreadNotifs().length;', 'counts.home = flCount(); counts.brief = unreadNotifs().length;')
+script = rep(script, '    SHOWN.forEach(([k, l]) => m.appendChild(link(k, l, PRIMARY.includes(k) ? "" : "more-item")));',
+             '    SHOWN.forEach(([k, l], i) => { if (APP && i === PRIMARY.length) m.appendChild(h("div", { class: "menu-label", text: "더보기" })); m.appendChild(link(k, l, PRIMARY.includes(k) ? "" : "more-item")); });')
+script = rep(script, '[["home","홈"],["home?section=projects","프로젝트"],["messages","팀 대화"]]', '[["home","내 차례"],["brief?section=projects","프로젝트"],["messages","팀 대화"]]')
+script = rep(script, 'if (k === "home" && qs.get("section") === "projects")', 'if (k === "brief" && qs.get("section") === "projects")')
+script = rep(script, 'if (S.view === "home" && typeof installNotice', 'if (["home", "brief"].includes(S.view) && typeof installNotice')
+script = rep(script, 'S.view === "home" && S.flash.pc ? flashEl("pc") : null', '["home", "brief"].includes(S.view) && S.flash.pc ? flashEl("pc") : null')
+script = rep(script, '${S.chat.ch}|${S.editTask}`;', '${S.chat.ch}|${S.editTask}|${S.fl.sel}|${S.fl.pid}|${S.fl.why}`;')
+script = rep(script, 'if (el.id !== "chatin" && !["file", "checkbox"]', 'if (el.id !== "chatin" && !/^fl-(sd|pd|proj)/.test(el.id) && !["file", "checkbox"]')
+# 예전 홈의 칸(알림, 말로 올리기, 주간 업데이트, 결정 바)으로 보내던 링크는 '오늘 요약'으로
+script = script.replace('S.weekOpen = w.url; go("home"); }', 'S.weekOpen = w.url; go("brief"); }')
+script = rep(script, '() => { go("home"); setTimeout(() => { const b = document.querySelector(".voice .btn.mic");', '() => { go("brief"); setTimeout(() => { const b = document.querySelector(".voice .btn.mic");')
+script = rep(script, '["팀원 탭에서 내 지금 단계 정하기", !!m.stage, "team"]', '["내 지금 단계 정하기", !!m.stage, "members"]')
+# 상태 "넘김": 담당자가 끝내고 다음 사람에게 넘긴 일. 끝난 일로 센다
+script = script.replace('["완료", "기각"].includes(', '["완료", "넘김", "기각"].includes(')
+script = script.replace('["완료", "기각", "취소"].includes(', '["완료", "넘김", "기각", "취소"].includes(').replace('["완료", "기각", "제안"].includes(', '["완료", "넘김", "기각", "제안"].includes(')
+script = rep(script, '끝난 일 ${tasks.filter((r) => statusOf(r) === "완료").length}건', '끝난 일 ${tasks.filter((r) => ["완료", "넘김"].includes(statusOf(r))).length}건')
+script = rep(script, 'done = ts.filter((r) => statusOf(r) === "완료").length;', 'done = ts.filter((r) => ["완료", "넘김"].includes(statusOf(r))).length;')
+script = rep(script, 'const next = ts.find((r) => statusOf(r) !== "완료");', 'const next = ts.find((r) => !["완료", "넘김"].includes(statusOf(r)));')
+script = rep(script, 'const done = mine.filter((r) => statusOf(r) === "완료" && touched(r));', 'const done = mine.filter((r) => ["완료", "넘김"].includes(statusOf(r)) && touched(r));')
+script = rep(script, '    if (status === "완료") return ["done", "처리완료"];', '    if (status === "완료") return ["done", "처리완료"];\n    if (status === "넘김") return ["done", "넘김"];')
+script = rep(script, 'total + (statusOf(r) === "완료" ? 1', 'total + (["완료", "넘김"].includes(statusOf(r)) ? 1')
+script = rep(script, 'const st = statusOf(r); return st === "완료" ? 100', 'const st = statusOf(r); return st === "완료" || st === "넘김" ? 100')
+script = rep(script, '.concat(S.filter.showDone ? ["완료"] : [])', '.concat(S.filter.showDone ? ["넘김", "완료"] : [])')
+script = rep(script, 'const NEXT = { "대기": "진행",', 'const NEXT = { "넘김": "진행", "대기": "진행",')
+script = rep(script, 'const CHECK = { "대기": "",', 'const CHECK = { "넘김": "완료", "대기": "",')
+# 알림: 차례가 왔을 때 알리고, 아직 차례가 아닌 일의 마감은 알리지 않는다
+script = rep(script, '    const gn = goalNotif(); if (gn) out.push(gn);', '    flNotifs(push);\n    const gn = goalNotif(); if (gn) out.push(gn);')
+script = rep(script, 'if (isMine(r) && ["대기", "진행", "막힘"].includes(st) && n !== null', 'if (isMine(r) && flNow(r) && ["대기", "진행", "막힘"].includes(st) && n !== null')
+script = rep(script, 'r["할 일"], () => openTask(r.url), [["검토 요청", () => setStatus(r, "검토 요청", {}, "PM에게 검토 요청을 올렸습니다.")]]);', 'r["할 일"], () => openTask(r.url), r["흐름"] ? null : [["검토 요청", () => setStatus(r, "검토 요청", {}, "PM에게 검토 요청을 올렸습니다.")]]);')
+script = rep(script, 'const KIND_CLASS = { 요청: "info",', 'const KIND_CLASS = { 요청: "info", 차례: "info",')
+# ODD AI 둥근 버튼은 화면에 띄우지 않는다 (사용자 결정: 에이전트 기능을 더 넣지 않음). 시험과 점검은 oddax.oddai=1 로 켠다
+script = rep(script, '      fab = h("button", { id: "oddai-fab",', '      fab = h("button", { hidden: lsGet("oddax.oddai") !== "1", id: "oddai-fab",')
+script = rep(script, 'h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "ODD AI로 목표 세우기", onclick: () => openAI("목표: ") }))', 'lsGet("oddax.oddai") === "1" ? h("div", { class: "actions" }, h("button", { class: "btn small", type: "button", text: "ODD AI로 목표 세우기", onclick: () => openAI("목표: ") })) : null')
+script = rep(script, 'text: "ODD AI에게 \\"목표: 캠페인 영상 납품\\"처럼 말하면 완수까지의 과업을 물어보고, 과업이 진행될 때마다 진행률을 %로 보여 드려요."', 'text: "목표에 할 일을 연결하면 끝날 때마다 진행률을 %로 보여 드려요."')
+# 단계를 잘못 안내하던 문구
+script = script.replace("코드는 팀원 탭에서도 봅니다.", "코드는 우리 팀 화면에서도 봅니다.")
 
 # checkbox checked 속성은 h()가 setAttribute로 넣으므로 값이 false면 빠진다 (그대로 둠)
 
