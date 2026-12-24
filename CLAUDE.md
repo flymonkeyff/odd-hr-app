@@ -19,6 +19,7 @@
 
 ## 팀플 유형 테스트 (2026-12-24)
 - 홍보용 정적 페이지. 원본은 `tools/team-test/`, 주소는 `/odd-hr-app/team/`, 시험은 `npm run test:team`. 서버를 쓰지 않고 답을 저장하지 않는다. 바깥 요청을 넣지 않는다.
+- 유튜브 채널 팀 소개는 `tools/channel-page/`, 주소는 `/odd-hr-app/channel/`. 두 페이지만 바꿨으면 버전을 올리지 말고 `gh workflow run pages.yml --ref main`으로 웹만 올린다 (앱 코드가 배포된 버전과 다르면 스스로 멈춘다).
 
 ## 0.7.0 진행 상황 (2026-12-01)
 - 브랜치 `feat/0.7.0-ax-platform`에 서버(`server/update-0.7.0.sql`)·화면(`tools/ui-ax.js` 등)·시험·문서(`docs/0.7.0-설계-검수.md`, `docs/0.7.0-대화-DB-대조표.md`)까지 구현하고 시험 통과. **운영 Supabase 적용, main 병합, 배포는 아직** (사용자 확인 필요).

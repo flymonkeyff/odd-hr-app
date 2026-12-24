@@ -60,11 +60,12 @@ fs.writeFileSync(path.join(OUT, "index.html"), html);
     else fs.copyFileSync(icon, path.join(OUT, "icons", n));
   }
   fs.cpSync(path.join(__dirname, "team-test"), path.join(OUT, "team"), { recursive: true });   // 팀플 유형 테스트 (정적 페이지, 서버를 쓰지 않는다)
+  fs.cpSync(path.join(__dirname, "channel-page"), path.join(OUT, "channel"), { recursive: true });   // 유튜브 채널 팀 소개 (정적 페이지)
   // 서비스 워커: 앱 화면 파일만 저장해 두고(오프라인에서도 열림), 서버 데이터는 늘 인터넷에서 받는다.
   const files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(path.relative(OUT, p).split(path.sep).join("/")); });
   walk(OUT);
-  const shell = ["./", ...files.filter((f) => !/SHA256SUMS|^team\//.test(f))];
+  const shell = ["./", ...files.filter((f) => !/SHA256SUMS|^(team|channel)\//.test(f))];
   const hash = crypto.createHash("sha256"); files.sort().forEach((f) => hash.update(f).update(fs.readFileSync(path.join(OUT, f))));
   const ver = `oddhr-${pkg.version}-${hash.digest("hex").slice(0, 12)}`;
   fs.writeFileSync(path.join(OUT, "sw.js"), `// ${ver}

@@ -97,7 +97,7 @@ function result(k) {
       h("button", { class: "b line", id: "save", type: "button", text: "결과 이미지 저장", onclick: async () => { const b = await image(k), f = new File([b], "팀플유형.png", { type: "image/png" }); try { if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia("(pointer:coarse)").matches) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === "AbortError") return; } const a = h("a", { href: URL.createObjectURL(b), download: "팀플유형.png" }); a.click(); say.textContent = "이미지를 저장했어요."; } }),
       say, h("button", { class: "back", type: "button", text: "다시 하기", style: "justify-self:center;align-self:center", onclick: start })),
     h("div", { class: "sheet", style: "margin-top:30px" }, h("div", { class: "pair" }, h("h3", { text: "진짜 팀플 중이라면" }), h("p", { text: "ODD AX는 지금 누구 차례인지만 크게 보여 주는 팀플 앱이에요. 내 일을 끝내면 다음 사람에게 바로 넘어가요. 직접 쓰는 것은 무료예요.", style: "margin:4px 0 14px" }), h("a", { class: "b line", href: "../", text: "팀플 앱 열어 보기" }))),
-    h("p", { class: "note" }, "회사나 채널에서 영상을 만드는 팀이라면 ", h("a", { href: "https://github.com/flymonkeyff/odd-hr-app#영상-제작팀-유료-도입", text: "2주 도입 파일럿" }), "도 있어요.")));
+    h("p", { class: "note" }, "편집자와 함께 유튜브 채널을 만든다면 ", h("a", { href: "../channel/", text: "채널 팀을 위한 안내" }), "를 보세요.")));
 }
 // 인스타 스토리 크기(1080×1920) 결과 이미지
 async function image(k) {

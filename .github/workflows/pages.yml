@@ -1,0 +1,55 @@
+# 홍보 페이지만 바꿨을 때 웹만 다시 올린다. 앱 버전과 설치 파일은 건드리지 않는다.
+#   gh workflow run pages.yml --ref main
+name: 웹 페이지만 올리기
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-only
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: 앱 화면이 배포된 버전과 같은지 (다르면 build.yml로 정식 배포)
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          git diff --exit-code "$v" -- app main.js preload.js updater.js tools/build_ui.py tools/desk-source.html tools/ui-ax.js tools/ui-flow.js tools/workspace.css \
+            || (echo "앱 코드가 $v 과 다릅니다. 버전을 올리고 build.yml로 배포하세요." && exit 1)
+      - name: 홍보 페이지 시험
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:team
+      - name: 마지막 정식 배포에서 검사를 통과한 파일 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$id" -n 검증된-배포-파일 -D verified
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+      - run: DOWNLOADS_DIR=verified npm run web
+      - run: cd web && sha256sum -c SHA256SUMS.txt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
