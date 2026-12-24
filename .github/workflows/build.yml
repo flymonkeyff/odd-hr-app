@@ -46,6 +46,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run vendor
           OUT_DIR=$PWD/e2e-shots npm run test:e2e
+          npm run test:team
       - uses: actions/upload-artifact@v4
         if: always()
         with:

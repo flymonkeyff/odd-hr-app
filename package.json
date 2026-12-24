@@ -17,6 +17,7 @@
     "dist:mac": "npm run vendor && electron-builder --mac --universal --publish never",
     "web": "npm run vendor && node tools/build_web.js",
     "verify": "node tools/verify_release.js",
+    "test:team": "npm run web && node test/team.js",
     "test:updater": "node test/updater.test.js"
   },
   "devDependencies": {
